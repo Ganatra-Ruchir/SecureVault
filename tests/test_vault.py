@@ -1,0 +1,120 @@
+import base64
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from vault import SecureVault
+
+
+class VaultTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        old = os.getcwd()
+        os.chdir(self.temp.name)
+        self.addCleanup(os.chdir, old)
+        self.path = Path("test.enc")
+        self.vault = SecureVault(self.path)
+        self.password = "synthetic master password for tests"
+
+    def populate(self):
+        self.assertTrue(self.vault.unlock(self.password))
+        self.vault.add_password("example.invalid", "synthetic-user", "synthetic-secret")
+
+    def test_wrong_password_revokes_session(self):
+        self.populate()
+        before = self.path.read_bytes()
+        self.assertFalse(self.vault.unlock("wrong password"))
+        with self.assertRaises(PermissionError):
+            self.vault.get_password("example.invalid")
+        with self.assertRaises(PermissionError):
+            self.vault.add_password("other", "user", "secret")
+        with self.assertRaises(PermissionError):
+            self.vault.save()
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_new_empty_vault_is_persisted_and_authenticated(self):
+        self.assertTrue(self.vault.unlock(self.password))
+        self.assertTrue(self.path.is_file())
+        self.assertFalse(SecureVault(self.path).unlock("wrong password"))
+
+    def test_independent_portable_vaults(self):
+        self.populate()
+        other = SecureVault("other.enc")
+        self.assertTrue(other.unlock(self.password))
+        self.assertNotEqual(self.path.read_bytes()[:20], Path("other.enc").read_bytes()[:20])
+        Path("copy.enc").write_bytes(self.path.read_bytes())
+        self.assertFalse(Path("vault.salt").exists())
+        copy = SecureVault("copy.enc")
+        self.assertTrue(copy.unlock(self.password))
+        self.assertEqual(copy.get_password("example.invalid")["password"], "synthetic-secret")
+
+    def test_lock_and_detached_record(self):
+        self.populate()
+        item = self.vault.get_password("example.invalid")
+        item["password"] = "modified"
+        self.assertEqual(self.vault.get_password("example.invalid")["password"], "synthetic-secret")
+        self.vault.lock()
+        with self.assertRaises(PermissionError):
+            self.vault.list_services()
+
+    def test_failed_write_preserves_disk_and_memory(self):
+        self.populate()
+        before = self.path.read_bytes()
+        with patch("vault.os.replace", side_effect=OSError("synthetic write failure")):
+            with self.assertRaises(OSError):
+                self.vault.add_password("new", "user", "secret")
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.vault.list_services(), ["example.invalid"])
+        self.assertEqual(list(Path(".").iterdir()), [self.path])
+
+    def test_tampering_rejected_without_rewrite(self):
+        self.populate()
+        data = bytearray(self.path.read_bytes())
+        data[-10] ^= 1
+        self.path.write_bytes(data)
+        self.assertFalse(self.vault.unlock(self.password))
+        self.assertEqual(self.path.read_bytes(), data)
+
+    def test_legacy_format_preserved(self):
+        salt = os.urandom(16)
+        Path("vault.salt").write_bytes(salt)
+        key = base64.urlsafe_b64encode(PBKDF2HMAC(
+            algorithm=hashes.SHA256(), length=32, salt=salt, iterations=480000
+        ).derive(self.password.encode()))
+        self.path.write_bytes(Fernet(key).encrypt(json.dumps({
+            "created": "legacy", "passwords": {
+                "old": {"username": "synthetic", "password": "test", "added": "legacy"}
+            }
+        }).encode()))
+        self.assertTrue(self.vault.unlock(self.password))
+        self.assertEqual(self.vault.get_password("old")["password"], "test")
+        self.vault.add_password("new", "user", "test")
+        self.assertIn("old", json.loads(Fernet(key).decrypt(self.path.read_bytes()))["passwords"])
+        self.assertEqual(Path("vault.salt").read_bytes(), salt)
+
+    def test_missing_legacy_salt_does_not_create_or_overwrite(self):
+        self.path.write_bytes(b"legacy damaged ciphertext")
+        self.assertFalse(self.vault.unlock(self.password))
+        self.assertFalse(Path("vault.salt").exists())
+        self.assertEqual(self.path.read_bytes(), b"legacy damaged ciphertext")
+
+    def test_stale_session_cannot_overwrite_newer_file(self):
+        self.populate()
+        second = SecureVault(self.path)
+        self.assertTrue(second.unlock(self.password))
+        second.add_password("second", "user", "test")
+        before = self.path.read_bytes()
+        with self.assertRaises(RuntimeError):
+            self.vault.add_password("stale", "user", "test")
+        self.assertEqual(self.path.read_bytes(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
