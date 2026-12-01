@@ -1,5 +1,7 @@
 """Standalone read-only forensic workbench; never accesses credential vault."""
 import argparse
+import json
+from research_view import ResearchView
 import tkinter as tk
 from case_ui import CaseControls
 from case_intelligence import synthetic_flows, synthetic_recovery
@@ -61,8 +63,8 @@ class Workbench(CaseControls):
         self.timeline_page=ttk.Frame(self.tabs,padding=8)
         self.binary_page=ttk.Frame(self.tabs,padding=8)
         self.tabs.add(self.graph_page,text="Relationships")
-        self.tabs.add(self.timeline_page,text="Timeline & review")
-        self.tabs.add(self.binary_page,text="Binary structure")
+        self.tabs.add(self.timeline_page,text="Timeline")
+        self.tabs.add(self.binary_page,text="Binary")
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
         self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
         self.graph_footer=ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690)
@@ -91,6 +93,8 @@ class Workbench(CaseControls):
         self.case=None
         self.binary=None
         self.build_case_tabs(shell)
+        self.research=ResearchView(self.tabs)
+        self.tabs.add(self.research.frame,text="ML research")
         self.clear()
 
     def clear(self):
@@ -214,7 +218,7 @@ class Workbench(CaseControls):
             return
         r=self.binary
         self.binary_text.set(f"SHA-256: {r['sha256']}\nSize: {r['size']} bytes   |   Signature: {r['signature']}   |   Entropy: {r['entropy']:.4f} bits/byte\n"
-                             +"\n".join(r["indicators"] or ["No structural indicators from these checks."])+"\n"+r["limitation"])
+                             +"\n".join(r["indicators"] or ["No structural indicators from these checks."])+"\n"+r["limitation"]+"\nStructure: "+json.dumps(r["structure"],ensure_ascii=True,separators=(", ",": ")))
         self.tabs.select(self.binary_page)
         self.draw_binary()
 

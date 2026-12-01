@@ -145,3 +145,7 @@ SecureVault X now includes separate encrypted case snapshots, imported volume
 summary analysis, declared recovery availability simulation, and an aggregate
 analyst brief. See the documented limits. The forensic workbench is not an
 AI model or a production incident-response product.
+
+See [model research](docs/MODEL_RESEARCH.md) for two trained models and an
+external benchmark, and [release assurance](docs/SECURITY_REVIEW.md) for
+unsigned-build limitations. Research metrics are not operational security scores.

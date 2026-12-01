@@ -84,3 +84,15 @@ observation-count edge labels and textual recovery statuses. Clear, demo and
 successful archive restore ask before discarding current in-memory evidence.
 The application does not guarantee secure memory erasure on clear. GUI
 regressions capture synthetic screenshots at normal and compact sizes.
+
+## Bounded structural extensions
+
+PNG chunk length/CRC and end marker, GIF dimensions, SQLite file-header
+page size/version, RIFF WAVE header and chunk bounds, PDF version, ZIP end
+record candidate, and GZIP header indicators. These are metadata-only
+checks, not parsers or authenticity/validity verdicts. No database queries,
+archive decompression, embedded strings, file execution or raw payload
+extraction. Raw input remains subject to the existing 8 MiB limit.
+
+ML research tab compares externally sourced aggregate-series research
+metrics. See MODEL_RESEARCH.md; not an operational security model.
