@@ -1,0 +1,94 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+@unittest.skipUnless(os.environ.get("SECUREVAULT_GUI_TEST")=="1","requires graphical runner")
+class WorkbenchTests(unittest.TestCase):
+    def test_synthetic_case_file_and_clear(self):
+        import tkinter as tk
+        from forensic_desktop import Workbench
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            try:
+                app=Workbench(root)
+                root.update()
+                app.demo()
+                root.update()
+                self.assertEqual(len(app.table.get_children()),6)
+                self.assertEqual(len(app.case["findings"]),1)
+                self.assertGreater(len(app.graph.find_all()),2)
+                app.review_picker.current(1)
+                app.show_selection()
+                self.assertEqual(len(app.table.get_children()),4)
+                app.inspect_node({"type":"actor","label":"demo-reviewer"})
+                self.assertEqual(len(app.table.get_children()),1)
+                app.review_picker.current(0)
+                app.show_selection()
+                self.assertEqual(len(app.table.get_children()),6)
+                path=Path(tmp)/"sample.bin"
+                path.write_bytes(bytes(range(256))*8)
+                with patch("forensic_desktop.filedialog.askopenfilename",return_value=str(path)):
+                    app.select_file()
+                root.update()
+                self.assertEqual(app.binary["entropy"],8)
+                self.assertIn("SHA-256",app.binary_text.get())
+                self.assertEqual(app.tabs.select(),str(app.binary_page))
+                app.clear()
+                self.assertIsNone(app.case)
+                self.assertIsNone(app.binary)
+                self.assertEqual(len(app.table.get_children()),0)
+            finally:
+                root.destroy()
+
+    def test_case_tabs_archive_report_and_screenshots(self):
+        import tkinter as tk
+        from forensic_desktop import Workbench
+        from PIL import ImageGrab
+        from case_archive import open_case
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            try:
+                app=Workbench(root)
+                app.demo()
+                root.update()
+                self.assertEqual(len(app.network_table.get_children()),1)
+                app.roots.selection_set(0)
+                app.update_recovery()
+                self.assertIn("unresolved",app.recovery_text.get())
+                archive=Path(tmp)/"sample.svx"
+                password="synthetic independent archive phrase"
+                with patch("case_ui.filedialog.asksaveasfilename",return_value=str(archive)), patch("case_ui.simpledialog.askstring",side_effect=[password,password]):
+                    app.save_archive()
+                self.assertEqual(len(open_case(archive,password)["events"]),6)
+                app.clear()
+                self.assertEqual(len(app.network_table.get_children()),0)
+                with patch("case_ui.filedialog.askopenfilename",return_value=str(archive)), patch("case_ui.simpledialog.askstring",return_value=password):
+                    app.open_archive()
+                self.assertEqual(len(app.table.get_children()),6)
+                self.assertEqual(len(app.network_table.get_children()),1)
+                with patch("forensic_desktop.messagebox.askyesno",return_value=False):
+                    app.confirm_replace(app.clear)
+                self.assertEqual(len(app.table.get_children()),6)
+                target=Path(tmp)/"report.json"
+                with patch("case_ui.filedialog.asksaveasfilename",return_value=str(target)):
+                    app.export_summary()
+                self.assertEqual(json.loads(target.read_text())["event_count"],6)
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                for page,name in ((app.graph_page,"svx-graph"),(app.network_page,"svx-volume"),(app.recovery_page,"svx-recovery"),(app.report_page,"svx-brief")):
+                    app.tabs.select(page)
+                    root.update()
+                    x,y=root.winfo_rootx(),root.winfo_rooty()
+                    ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/(name+".png"))
+                root.geometry("820x620")
+                app.tabs.select(app.graph_page)
+                root.update()
+                self.assertGreaterEqual(app.graph_footer.winfo_height(),app.graph_footer.winfo_reqheight())
+                self.assertGreater(app.graph.winfo_height(),120)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-compact.png")
+            finally:
+                root.destroy()
