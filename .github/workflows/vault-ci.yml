@@ -32,3 +32,24 @@ jobs:
       - run: xvfb-run -a python -m unittest discover -s tests -p test_desktop.py -v
         env:
           SECUREVAULT_GUI_TEST: '1'
+  package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip wheel --no-deps . -w dist
+      - run: python -c "import pathlib, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', str(next(pathlib.Path('dist').glob('*.whl')))])"
+      - run: securevault --help
+      - run: securevault-desktop --help
+      - run: python -I -c "import vault, desktop, password_generator, importlib.metadata; assert importlib.metadata.version('securevault-local') == '0.2.0'; print(vault.__file__)"
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: securevault-local-wheel
+          path: dist/*.whl
+          retention-days: 7

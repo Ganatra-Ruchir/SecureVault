@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 
 from password_generator import PasswordGenerator
 from vault import SecureVault
@@ -70,6 +70,7 @@ class Desktop:
                 variable.set("")
                 setattr(self, key, None)
         self.selected = None
+        self.visible = {}
 
     def lock_screen(self):
         self.vault.lock()
@@ -112,6 +113,7 @@ class Desktop:
         header.pack(fill="x")
         ttk.Label(header, text="SECUREVAULT  /  LOCAL", style="Muted.TLabel").pack(side="left")
         ttk.Button(header, text="Lock vault", command=self.lock_screen).pack(side="right")
+        ttk.Button(header, text="Encrypted backup", command=self.backup).pack(side="right", padx=8)
         ttk.Label(self.body, text="Credential library", style="Title.TLabel").pack(anchor="w", pady=(12, 8))
         self.health = ttk.Label(self.body, style="Muted.TLabel", wraplength=600)
         self.health.pack(anchor="w", pady=(0, 12))
@@ -222,6 +224,23 @@ class Desktop:
         self.refresh()
         self.new_entry()
         self.status.set("Entry saved.")
+
+    def backup(self):
+        if not self.ready():
+            return
+        target = filedialog.asksaveasfilename(parent=self.root, title="Create encrypted backup (new file only)",
+                                             defaultextension=".enc", filetypes=[("Encrypted vault", "*.enc")])
+        if not target or not self.ready():
+            return
+        try:
+            self.vault.backup(target)
+        except (OSError, ValueError, RuntimeError, PermissionError):
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            else:
+                self.status.set("Backup not created. Choose a new filename; legacy vaults require the original salt.")
+            return
+        self.status.set("Encrypted backup created. Keep it in a private location.")
 
     def close(self):
         self.vault.lock()

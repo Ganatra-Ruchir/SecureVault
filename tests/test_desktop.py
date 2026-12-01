@@ -34,6 +34,10 @@ class DesktopTests(unittest.TestCase):
                 app.save()
                 self.assertEqual(app.password.get(),"")
                 self.assertEqual(vault.get_password("example.invalid")["password"],secret)
+                backup = Path(tmp)/"backup.enc"
+                with patch("desktop.filedialog.asksaveasfilename",return_value=str(backup)):
+                    app.backup()
+                self.assertEqual(backup.read_bytes(),vault.vault_file.read_bytes())
                 app.search.set("notfound")
                 self.assertEqual(len(app.tree.get_children()),0)
                 app.search.set("example")

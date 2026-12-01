@@ -105,6 +105,23 @@ class VaultTests(unittest.TestCase):
         self.assertFalse(Path("vault.salt").exists())
         self.assertEqual(self.path.read_bytes(), b"legacy damaged ciphertext")
 
+    def test_backup_is_exact_encrypted_copy_and_never_overwrites(self):
+        self.populate()
+        backup = Path("backup.enc")
+        self.vault.backup(backup)
+        self.assertEqual(backup.read_bytes(), self.path.read_bytes())
+        restored = SecureVault(backup)
+        self.assertTrue(restored.unlock(self.password))
+        self.assertEqual(restored.get_password("example.invalid")["password"], "synthetic-secret")
+        with self.assertRaises(FileExistsError):
+            self.vault.backup(backup)
+        with self.assertRaises(FileExistsError):
+            self.vault.backup(self.path)
+        self.vault.lock()
+        with self.assertRaises(PermissionError):
+            self.vault.backup("locked.enc")
+        self.assertFalse(Path("locked.enc").exists())
+
     def test_other_process_lock_blocks_write(self):
         import subprocess
         import sys
@@ -113,19 +130,16 @@ class VaultTests(unittest.TestCase):
         module_dir = str(Path(__file__).resolve().parents[1])
         script = ("import sys; sys.path.insert(0,sys.argv[1]); "
                   "from pathlib import Path; from vault import _writer_lock\n"
-                  "with _writer_lock(Path(sys.argv[2])):\n"
-                  " print('ready',flush=True); input()")
-        child = subprocess.Popen([sys.executable, "-c", script, module_dir,
-                                  str(self.path.absolute())],
-                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                 stderr=subprocess.PIPE, text=True)
-        try:
-            self.assertEqual(child.stdout.readline().strip(), "ready")
-            with self.assertRaises(RuntimeError):
-                self.vault.add_password("busy", "user", "synthetic")
+                  "try:\n"
+                  " with _writer_lock(Path(sys.argv[2])): pass\n"
+                  "except RuntimeError: sys.exit(23)\n"
+                  "sys.exit(1)")
+        with _writer_lock(self.path.absolute()):
+            child = subprocess.run([sys.executable, "-c", script, module_dir,
+                                    str(self.path.absolute())], capture_output=True,
+                                   text=True, timeout=10)
+            self.assertEqual(child.returncode, 23, child.stderr)
             self.assertEqual(self.path.read_bytes(), before)
-        finally:
-            child.communicate("\n", timeout=10)
         self.vault.add_password("after", "user", "synthetic")
         self.assertIn("after", self.vault.list_services())
 

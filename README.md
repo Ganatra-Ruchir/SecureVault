@@ -97,3 +97,18 @@ five minutes without keyboard or mouse button activity in the application.
 Revealed fields remask after five seconds. This is application inactivity,
 not an OS screen-lock detector. No clipboard integration, browser extension
 or packaged installer yet. Use synthetic data pending independent review.
+
+### Install locally from source
+
+In a dedicated Python virtual environment with Tk available, run
+`python -m pip install .` from the repository. Start the installed commands
+`securevault /path/to/private/local.enc` or
+`securevault-desktop /path/to/private/local.enc`.
+CI builds and smoke-tests a wheel; this is not a standalone EXE/MSI and is
+not published to PyPI. No vault data is packaged.
+
+The desktop encrypted-backup action supports standalone SV2 files and
+requires a new filename. It copies authenticated ciphertext without replacing
+existing files. To test recovery, open the backup as a separate vault using
+the same master password. Original legacy files still require manual paired
+ciphertext/salt backups. Do not back up into a public or synced folder.

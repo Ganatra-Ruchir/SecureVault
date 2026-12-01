@@ -1,6 +1,7 @@
 """Local encrypted credential storage using Fernet; no networking."""
 import base64
 import copy
+import errno
 import json
 import os
 import tempfile
@@ -67,8 +68,10 @@ def _writer_lock(path):
             import fcntl
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as exc:
-                raise RuntimeError("Another writer is busy") from exc
+            except OSError as exc:
+                if exc.errno in (errno.EACCES, errno.EAGAIN):
+                    raise RuntimeError("Another writer is busy") from exc
+                raise
         else:
             raise OSError("Unsupported locking platform")
         yield
@@ -159,10 +162,11 @@ class SecureVault:
             raise ValueError("Vault exceeds supported size")
         return raw
 
-    def _atomic_write(self, raw, *, create=False):
+    def _atomic_write(self, raw, *, create=False, destination=None):
+        destination = self.vault_file if destination is None else Path(destination)
         # Same-directory temporary file, private by default on POSIX.
         # Flush ciphertext before publishing. No plaintext temporary file.
-        fd, temporary = tempfile.mkstemp(prefix=".securevault-", dir=self.vault_file.parent)
+        fd, temporary = tempfile.mkstemp(prefix=".securevault-", dir=destination.parent)
         try:
             with os.fdopen(fd, "wb") as stream:
                 stream.write(raw)
@@ -170,9 +174,9 @@ class SecureVault:
                 os.fsync(stream.fileno())
             if create:
                 # Atomic no-clobber creation on filesystems supporting hard links.
-                os.link(temporary, self.vault_file)
+                os.link(temporary, destination)
             else:
-                os.replace(temporary, self.vault_file)
+                os.replace(temporary, destination)
         finally:
             try:
                 os.unlink(temporary)
@@ -189,6 +193,18 @@ class SecureVault:
             self._atomic_write(raw)
             self._snapshot = raw
             self._data = data
+
+    def backup(self, destination):
+        """Copy authenticated standalone ciphertext without replacing any file."""
+        self._require_unlocked()
+        if not self._prefix.startswith(MAGIC):
+            raise ValueError("Legacy backup requires both ciphertext and original salt")
+        target = Path(destination).absolute()
+        with _writer_lock(self.vault_file):
+            if _read(self.vault_file) != self._snapshot:
+                self.lock()
+                raise RuntimeError("Vault changed on disk; unlock again")
+            self._atomic_write(self._snapshot, create=True, destination=target)
 
     def save(self):
         self._persist(self._data)
