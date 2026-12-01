@@ -243,6 +243,21 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(salt_path.read_bytes(),salt)
         self.assertTrue(SecureVault(self.path,"missing.salt").unlock(new,create=False))
 
+    def test_creation_lock_contention_leaves_no_ciphertext(self):
+        with _writer_lock(self.path.absolute()):
+            self.assertFalse(self.vault.unlock(self.password))
+        self.assertFalse(self.path.exists())
+        self.assertFalse(self.vault.is_unlocked)
+        self.assertTrue(self.vault.unlock(self.password))
+
+    def test_deleted_vault_does_not_reappear_on_mutation(self):
+        self.populate()
+        self.path.unlink()
+        with self.assertRaises(RuntimeError):
+            self.vault.add_password("new", "synthetic", "synthetic")
+        self.assertFalse(self.vault.is_unlocked)
+        self.assertFalse(self.path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

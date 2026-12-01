@@ -184,7 +184,7 @@ class SecureVault:
             self._snapshot = raw
             self._legacy_salt = salt if not prefix else None
             return True
-        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError):
+        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError, RuntimeError):
             self.lock()
             return False
 

@@ -150,9 +150,9 @@ See [model research](docs/MODEL_RESEARCH.md) for two trained models and an
 external benchmark, and [release assurance](docs/SECURITY_REVIEW.md) for
 unsigned-build limitations. Research metrics are not operational security scores.
 
-### Master password rotation (local CLI)
+### Master password rotation (desktop and CLI)
 
-The `rekey` command requires the current master passphrase, a different new
+The desktop Rekey action and CLI `rekey` command require the current master passphrase, a different new
 passphrase and confirmation. Save a separate encrypted backup before rotation;
 older backups remain decryptable with the previous passphrase. After successful
 rotation, create a new backup. Explicit rotation of a legacy vault creates the
