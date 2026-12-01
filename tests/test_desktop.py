@@ -146,3 +146,41 @@ class DesktopTests(unittest.TestCase):
                 self.assertIsNone(app.password)
             finally:
                 app.close()
+
+    def test_desktop_rekey_and_open_only_after_removal(self):
+        import tkinter as tk
+        from desktop import Desktop
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            vault=SecureVault(Path(tmp)/"demo.enc")
+            app=Desktop(root,vault)
+            old="synthetic original master password"
+            new="synthetic replacement master password"
+            try:
+                app.master.set(old)
+                app.confirm.set(old)
+                app.unlock()
+                self.assertTrue(vault.is_unlocked)
+                vault.add_password("example.invalid","demo","synthetic")
+                before=vault.vault_file.read_bytes()
+                with patch("desktop.messagebox.askyesno",return_value=True), patch("desktop.simpledialog.askstring",side_effect=[old,new,"mismatch"]):
+                    app.rekey()
+                self.assertEqual(vault.vault_file.read_bytes(),before)
+                with patch("desktop.messagebox.askyesno",return_value=True), patch("desktop.simpledialog.askstring",side_effect=[old,new,new]):
+                    app.rekey()
+                self.assertFalse(vault.is_unlocked)
+                app.master.set(old)
+                app.unlock()
+                self.assertFalse(vault.is_unlocked)
+                app.master.set(new)
+                app.unlock()
+                self.assertTrue(vault.is_unlocked)
+                self.assertEqual(vault.get_password("example.invalid")["password"],"synthetic")
+                app.lock_screen()
+                vault.vault_file.unlink()
+                app.master.set(new)
+                app.unlock()
+                self.assertFalse(vault.is_unlocked)
+                self.assertFalse(vault.vault_file.exists())
+            finally:
+                app.close()
