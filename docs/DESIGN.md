@@ -52,3 +52,8 @@ form. Equal-height metric controls remove selection-induced layout shift.
 Regression checks now verify requested control heights, visibility and
 window bounds for the actual save, reveal and generate controls (not just
 password input). Inspect the new screenshot before release.
+
+The third compact render confirmed the save action is fully visible, but
+showed a clipped result count below the table. Reserve the count in a bottom
+footer before packing the flexible table. Check its requested height as
+well as the editor footer and exercise the empty-search result at 800×650.

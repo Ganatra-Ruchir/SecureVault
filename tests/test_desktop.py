@@ -126,7 +126,7 @@ class DesktopTests(unittest.TestCase):
                     self.assertGreater(app.password_field.winfo_width(),100)
                     self.assertLessEqual(app.password_field.winfo_rootx()+app.password_field.winfo_width(),root.winfo_rootx()+root.winfo_width())
                     self.assertLessEqual(app.password_field.winfo_rooty()+app.password_field.winfo_height(),root.winfo_rooty()+root.winfo_height())
-                    for control in [*app.fields, app.save_button, app.generate_button, app.reveal_button]:
+                    for control in [*app.fields, app.save_button, app.generate_button, app.reveal_button, app.result_label, app.status_label]:
                         self.assertTrue(control.winfo_ismapped())
                         self.assertGreaterEqual(control.winfo_height(),control.winfo_reqheight(),str(control))
                         self.assertGreaterEqual(control.winfo_width(),control.winfo_reqwidth()-30,str(control))
@@ -134,6 +134,11 @@ class DesktopTests(unittest.TestCase):
                     heights=[b.winfo_height() for b in app.metric_buttons.values()]
                     self.assertEqual(min(heights),max(heights))
                 root.geometry("800x650")
+                app.search.set("no matching synthetic service")
+                root.update()
+                self.assertEqual(app.result_text.get(),"No matching entries")
+                self.assertGreaterEqual(app.result_label.winfo_height(),app.result_label.winfo_reqheight())
+                app.search.set("")
                 capture("compact.png")
                 app.lock_screen()
                 self.assertFalse(vault.is_unlocked)
