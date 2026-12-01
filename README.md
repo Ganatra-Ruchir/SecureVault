@@ -133,3 +133,10 @@ matching Actions run, extract the entire folder and open SecureVault.exe.
 The launcher asks whether to open an existing file or create a new file.
 This is a portable test build, not a signed installer or a production release.
 Do not bypass operating-system security warnings or use real credentials.
+
+## SecureVault X research preview
+
+Separate offline forensic workbench: `python forensic_desktop.py` or installed
+`securevault-forensics`. Analyze explicitly selected file structure and import
+pseudonymous event records. No access to the credential vault. See
+[scope, schema and limitations](docs/FORENSIC_WORKBENCH.md).

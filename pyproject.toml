@@ -13,6 +13,7 @@ dependencies = ["cryptography>=41.0.0"]
 [project.scripts]
 securevault = "vault_cli:main"
 securevault-desktop = "desktop:main"
+securevault-forensics = "forensic_desktop:main"
 
 [tool.setuptools]
-py-modules = ["vault", "vault_cli", "desktop", "password_generator"]
+py-modules = ["vault", "vault_cli", "desktop", "password_generator", "forensic_engine", "forensic_desktop"]
