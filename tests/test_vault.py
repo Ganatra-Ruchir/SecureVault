@@ -258,6 +258,63 @@ class VaultTests(unittest.TestCase):
         self.assertFalse(self.vault.is_unlocked)
         self.assertFalse(self.path.exists())
 
+    def test_verify_and_restore_backup_never_overwrites(self):
+        self.populate()
+        backup=Path("backup.enc")
+        self.vault.backup(backup)
+        before=self.path.read_bytes()
+        self.assertEqual(SecureVault.verify_backup(backup,self.password),
+                         {"entry_count":1,"restored":False})
+        target=Path("restored.enc")
+        self.assertEqual(SecureVault.verify_backup(backup,self.password,target),
+                         {"entry_count":1,"restored":True})
+        self.assertEqual(target.read_bytes(),backup.read_bytes())
+        restored=SecureVault(target)
+        self.assertTrue(restored.unlock(self.password,create=False))
+        self.assertEqual(restored.get_password("example.invalid")["password"],"synthetic-secret")
+        with self.assertRaises(FileExistsError):
+            SecureVault.verify_backup(backup,self.password,self.path)
+        with self.assertRaises(FileExistsError):
+            SecureVault.verify_backup(backup,self.password,target)
+        self.assertEqual(self.path.read_bytes(),before)
+        self.assertEqual(target.read_bytes(),before)
+
+    def test_backup_verification_wrong_password_corruption_missing_file(self):
+        self.populate()
+        before=self.path.read_bytes()
+        target=Path("must-not-exist.enc")
+        with self.assertRaises(ValueError):
+            SecureVault.verify_backup(self.path,"wrong",target)
+        self.assertFalse(target.exists())
+        bad=Path("bad.enc")
+        raw=bytearray(before)
+        raw[-10]^=1
+        bad.write_bytes(raw)
+        with self.assertRaises(ValueError):
+            SecureVault.verify_backup(bad,self.password,target)
+        with self.assertRaises(FileNotFoundError):
+            SecureVault.verify_backup(Path("missing.enc"),self.password,target)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_create_only_refuses_existing_ciphertext(self):
+        self.populate()
+        before=self.path.read_bytes()
+        other=SecureVault(self.path)
+        self.assertFalse(other.unlock(self.password,create_only=True))
+        self.assertFalse(other.is_unlocked)
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_restore_link_failure_preserves_source(self):
+        self.populate()
+        before=self.path.read_bytes()
+        with patch("vault.os.link",side_effect=OSError("synthetic failure")):
+            with self.assertRaises(OSError):
+                SecureVault.verify_backup(self.path,self.password,"restore.enc")
+        self.assertFalse(Path("restore.enc").exists())
+        self.assertEqual(self.path.read_bytes(),before)
+        self.assertFalse(any(Path(".").glob(".securevault-*")))
+
 
 if __name__ == "__main__":
     unittest.main()

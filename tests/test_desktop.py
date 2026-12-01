@@ -184,3 +184,27 @@ class DesktopTests(unittest.TestCase):
                 self.assertFalse(vault.vault_file.exists())
             finally:
                 app.close()
+
+    def test_locked_backup_recovery_workflow(self):
+        import tkinter as tk
+        from desktop import Desktop
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            path=Path(tmp)/"original.enc"
+            password="synthetic backup master phrase"
+            vault=SecureVault(path)
+            self.assertTrue(vault.unlock(password))
+            vault.add_password("example.invalid","demo","synthetic")
+            vault.lock()
+            before=path.read_bytes()
+            app=Desktop(root,vault,create_mode=False)
+            target=Path(tmp)/"recovered.enc"
+            try:
+                with patch("desktop.filedialog.askopenfilename",return_value=str(path)), patch("desktop.simpledialog.askstring",return_value=password), patch("desktop.messagebox.askyesno",return_value=True), patch("desktop.filedialog.asksaveasfilename",return_value=str(target)):
+                    app.recover_backup()
+                self.assertFalse(vault.is_unlocked)
+                self.assertEqual(path.read_bytes(),before)
+                self.assertEqual(target.read_bytes(),before)
+                self.assertIn("restored",app.status.get())
+            finally:
+                app.close()

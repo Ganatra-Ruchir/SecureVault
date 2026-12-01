@@ -32,9 +32,10 @@ def health_records(vault):
 
 
 class Desktop:
-    def __init__(self, root, vault, clock=time.monotonic, idle_seconds=IDLE_SECONDS):
+    def __init__(self, root, vault, clock=time.monotonic, idle_seconds=IDLE_SECONDS, *, create_mode=None):
         self.root, self.vault, self.clock = root, vault, clock
         self.idle_seconds = idle_seconds
+        self.opened_existing = (not create_mode) if create_mode is not None else vault.vault_file.exists()
         self.last_activity = clock()
         self.selected = None
         self.timer = self.reveal_timer = None
@@ -180,7 +181,8 @@ class Desktop:
             confirmation = ttk.Entry(form,textvariable=self.confirm,show="*",exportselection=False)
             confirmation.pack(fill="x",pady=(4,10))
             confirmation.bind("<Return>",lambda _: self.unlock())
-        ttk.Button(form,text="Open vault",style="Primary.TButton",command=self.unlock).pack(fill="x",pady=(8,0))
+        ttk.Button(form,text="Create vault" if self.creating else "Open vault",style="Primary.TButton",command=self.unlock).pack(fill="x",pady=(8,0))
+        ttk.Button(form,text="Verify or recover backup",command=self.recover_backup).pack(fill="x",pady=(5,0))
         ttk.Label(form,textvariable=self.status,wraplength=280).pack(anchor="w",pady=8)
         ttk.Checkbutton(form,text="Optional lock artwork animation",variable=self.motion,
                         command=lambda: (self.cancel_timer("animation_timer"),self.animate_art(art))).pack(anchor="w")
@@ -197,7 +199,7 @@ class Desktop:
         if self.creating and master != confirmation:
             self.status.set("Passwords do not match.")
             return
-        if not self.vault.unlock(master,create=self.creating):
+        if not self.vault.unlock(master,create=self.creating,create_only=self.creating):
             self.status.set("Unable to open vault. Check password, file and permissions.")
             return
         self.opened_existing = True
@@ -466,6 +468,30 @@ class Desktop:
         self.lock_screen()
         self.status.set("Password changed. Open with the new password and create a new backup.")
 
+    def recover_backup(self):
+        # Available only on the locked screen. Never open an active vault
+        # or change its contents as a side effect of verification.
+        if self.vault.is_unlocked:
+            return
+        source=filedialog.askopenfilename(parent=self.root,title="Select standalone encrypted backup",filetypes=[("Encrypted vault","*.enc")])
+        if not source:
+            return
+        password=simpledialog.askstring("Verify backup","Backup master password",show="*",parent=self.root)
+        if password is None:
+            return
+        try:
+            result=SecureVault.verify_backup(source,password)
+            self.status.set(f"Backup authenticated: {result['entry_count']} entries. Freshness not verified.")
+            if messagebox.askyesno("Backup authenticated","Restore a separate encrypted copy to a NEW filename?",parent=self.root):
+                target=filedialog.asksaveasfilename(parent=self.root,title="Restore to new file only",defaultextension=".enc",filetypes=[("Encrypted vault","*.enc")])
+                if target:
+                    SecureVault.verify_backup(source,password,target)
+                    self.status.set("New encrypted copy restored. Open it separately; original files unchanged.")
+        except (OSError,ValueError,TypeError,RuntimeError):
+            self.status.set("Backup operation not verified. Check password, format and destination; inspect any new file before use.")
+        finally:
+            del password
+
     def backup(self):
         if not self.ready():
             return
@@ -478,9 +504,9 @@ class Desktop:
             if not self.vault.is_unlocked:
                 self.lock_screen()
             else:
-                self.status.set("Backup not created. Choose a new filename; legacy vaults require the original salt.")
+                self.status.set("Backup not verified. Check destination and format; inspect any new file before use.")
             return
-        self.status.set("Encrypted backup created.")
+        self.status.set("Encrypted backup created and readback verified.")
 
     def close(self):
         self.vault.lock()
@@ -521,6 +547,7 @@ def main():
             finally:
                 app.close()
     root=tk.Tk()
+    create_mode=None
     if args.vault_file is None:
         root.withdraw()
         choice=messagebox.askyesnocancel("SecureVault", "Open an existing vault?\nChoose No to create a new encrypted file.",parent=root)
@@ -539,8 +566,9 @@ def main():
             messagebox.showerror("SecureVault","File selection does not match the requested action.",parent=root)
             root.destroy()
             return 1
+        create_mode=not choice
         root.deiconify()
-    Desktop(root,SecureVault(args.vault_file,args.legacy_salt))
+    Desktop(root,SecureVault(args.vault_file,args.legacy_salt),create_mode=create_mode)
     root.mainloop()
     return 0
 

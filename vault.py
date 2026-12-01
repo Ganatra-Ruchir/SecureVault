@@ -140,9 +140,9 @@ class SecureVault:
         )
         return base64.urlsafe_b64encode(kdf.derive(password.encode("utf-8")))
 
-    def unlock(self, master_password: str, *, create=True) -> bool:
+    def unlock(self, master_password: str, *, create=True, create_only=False) -> bool:
         self.lock()
-        if not isinstance(master_password, str):
+        if not isinstance(master_password, str) or (create_only and not create):
             return False
         try:
             try:
@@ -161,6 +161,8 @@ class SecureVault:
                 with _writer_lock(self.vault_file):
                     self._atomic_write(raw, create=True)
             else:
+                if create_only:
+                    return False
                 if raw.startswith(MAGIC):
                     prefix = raw[:len(MAGIC) + SALT_SIZE]
                     salt = prefix[len(MAGIC):]
@@ -277,6 +279,44 @@ class SecureVault:
         with _writer_lock(self.vault_file):
             self._check_snapshot()
             self._atomic_write(self._snapshot, create=True, destination=target)
+            if _read(target) != self._snapshot:
+                raise OSError("Backup was written but readback verification failed")
+
+    @classmethod
+    def verify_backup(cls, source, password, destination=None):
+        """Authenticate a standalone backup, optionally restore to a NEW file.
+
+        No active session, plaintext output, legacy migration or overwrite.
+        A verified snapshot may still be stale; this is not rollback detection.
+        """
+        source = Path(source).absolute()
+        raw = _read(source)
+        prefix_size = len(MAGIC) + SALT_SIZE
+        if not raw.startswith(MAGIC) or len(raw) <= prefix_size:
+            raise ValueError("Expected standalone SV2 encrypted backup")
+        if not isinstance(password, str):
+            raise TypeError("Password must be text")
+        inspector = cls(source)
+        try:
+            salt = raw[len(MAGIC):prefix_size]
+            cipher = Fernet(inspector._derive_key(password, salt, NEW_ITERATIONS))
+            try:
+                data = _decode(cipher, raw[prefix_size:])
+            except (InvalidToken, ValueError, TypeError, OverflowError, RecursionError) as exc:
+                raise ValueError("Backup authentication or validation failed") from exc
+            count = len(data["passwords"])
+            if destination is not None:
+                target = Path(destination).absolute()
+                # No overwrite even if target appears after the dialog.
+                with _writer_lock(target):
+                    if _read(source) != raw:
+                        raise RuntimeError("Backup changed during verification")
+                    inspector._atomic_write(raw, create=True, destination=target)
+                    if _read(target) != raw:
+                        raise OSError("Restored copy written but readback verification failed")
+            return {"entry_count": count, "restored": destination is not None}
+        finally:
+            inspector.lock()
 
     def save(self):
         self._persist(self._data)

@@ -40,3 +40,9 @@ Remaining threats: hostile filesystem races, hardlink aliases, unsupported
 network filesystems, memory scraping, power-loss durability of directory
 entries, independent cryptographic assessment. One instance is not a
 thread-safe shared object. Do not claim independent review.
+
+Recovery iteration: explicit create-only versus open-only launch, authenticated
+backup verification, new-file-only restore, and readback verification. Regression
+coverage includes wrong key, corruption, missing input, existing destination,
+failed hardlink publication and locked desktop recovery. These are internal
+checks, not an independent cryptographic audit.

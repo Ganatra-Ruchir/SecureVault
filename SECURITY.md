@@ -24,3 +24,7 @@ keyloggers, live process inspection, hostile local directory permissions,
 writers that bypass the advisory lock (including older clients and path aliases), filesystem rollback, physical memory access, or
 guaranteed erasure. Fernet exposes token creation time. Use OS-level device
 security and a trusted private directory. No claim of certification.
+
+Backup verification checks authentication and record structure. New-copy
+restoration does not overwrite the active vault. It does not detect rollback,
+and identical ciphertext copies retain the same password and salt.

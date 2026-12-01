@@ -158,3 +158,15 @@ older backups remain decryptable with the previous passphrase. After successful
 rotation, create a new backup. Explicit rotation of a legacy vault creates the
 standalone SV2 format, leaving the old salt untouched. No real credentials
 were used for regression tests. See docs/SECURITY_REVIEW.md for limits.
+
+### Recovery assurance
+
+The locked desktop screen can verify a standalone SV2 backup or restore an
+authenticated encrypted copy to a new path. No existing file is replaced.
+CLI opens existing vaults by default; use `--create` for new vaults.
+Use `securevault backup.enc --verify-backup` or `securevault backup.enc
+--restore-to recovered.enc` (password prompted privately). The result reports
+only the entry count and whether restoration completed. This checks encrypted
+content and readback, not freshness or protection from filesystem rollback.
+If a post-publication readback fails, inspect the destination before retrying;
+the application cannot promise the new file was never created.
