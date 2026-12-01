@@ -27,6 +27,15 @@ class WorkbenchTests(unittest.TestCase):
                 app.review_picker.current(0)
                 app.show_selection()
                 self.assertEqual(len(app.table.get_children()),6)
+                app.query.set("file_changed")
+                self.assertEqual(len(app.table.get_children()),1)
+                app.query.set("does-not-match")
+                self.assertEqual(len(app.table.get_children()),0)
+                app.query.set("")
+                self.assertEqual(len(app.table.get_children()),6)
+                app.node_choice.set("actor:demo-reviewer")
+                app.open_node_choice()
+                self.assertEqual(len(app.table.get_children()),1)
                 path=Path(tmp)/"sample.bin"
                 path.write_bytes(bytes(range(256))*8)
                 with patch("forensic_desktop.filedialog.askopenfilename",return_value=str(path)):

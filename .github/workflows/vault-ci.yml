@@ -119,6 +119,7 @@ jobs:
           python-version: '3.12'
       - run: python research_model.py --output model-results.json
       - run: python research_v2.py --output cpu-model-results.json
+      - run: python performance_check.py | tee performance-results.json
       - run: python -c "import json; from research_view import verify_reference; verify_reference(json.load(open('model-results.json')))"
       - uses: actions/upload-artifact@v4
         with:
@@ -126,6 +127,7 @@ jobs:
           path: |
             model-results.json
             cpu-model-results.json
+            performance-results.json
           retention-days: 7
   security-review:
     runs-on: ubuntu-latest

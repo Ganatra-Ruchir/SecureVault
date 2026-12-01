@@ -60,8 +60,9 @@ def analyze_flows(rows):
     for key, group in sorted(groups.items()):
         # At least 10 strictly preceding samples; compare only with prior data.
         # Zero MAD is reported as insufficient rather than inventing a score.
+        times=[_timestamp(r["timestamp"]) for r in group]
         for i,row in enumerate(group):
-            history = [r["bytes"] for r in group[max(0,i-50):i] if _timestamp(r["timestamp"]) < _timestamp(row["timestamp"])]
+            history = [group[j]["bytes"] for j in range(max(0,i-50),i) if times[j] < times[i]]
             if len(history)<10:
                 insufficient += 1
                 continue

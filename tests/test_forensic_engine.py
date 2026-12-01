@@ -76,3 +76,8 @@ class ForensicTests(unittest.TestCase):
         for row in events[:4]:
             row["timestamp"]="2026-01-01T09:00:00Z"
         self.assertEqual(correlate(events)["findings"],[])
+
+    def test_auth_review_does_not_mix_sources(self):
+        rows=synthetic_events()
+        rows[0]["source"]="different-source"
+        self.assertEqual(correlate(rows)["findings"],[])

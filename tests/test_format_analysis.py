@@ -41,3 +41,15 @@ class FormatTests(unittest.TestCase):
                 payload=header+bytes(rng.randrange(256) for _ in range(size))
                 result=inspect_structure(payload)
                 self.assertIn("format",result)
+
+    def test_bmp_tiff_webp_bounds(self):
+        import struct
+        bmp=b"BM"+struct.pack("<IHHII",26,0,0,26,12)+b"\x00"*8
+        self.assertTrue(inspect_structure(bmp)["dib_fits"])
+        self.assertFalse(inspect_structure(b"BM")["header_complete"])
+        self.assertTrue(inspect_structure(b"II*\x00\x08\x00\x00\x00\x00\x00")["first_directory_in_bounds"])
+        self.assertFalse(inspect_structure(b"MM\x00*\xff\xff\xff\xff")["first_directory_in_bounds"])
+        webp=b"RIFF"+struct.pack("<I",14)+b"WEBP"+b"VP8 "+struct.pack("<I",2)+b"xx"
+        self.assertTrue(inspect_structure(webp)["declared_size_matches"])
+        self.assertEqual(inspect_structure(webp)["chunks_checked"],1)
+        self.assertEqual(inspect_structure(webp[:-1])["chunks_checked"],0)

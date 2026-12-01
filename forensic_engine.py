@@ -30,7 +30,9 @@ SIGNATURES = ((b"%PDF-", "PDF", {".pdf"}),
               (b"GIF87a", "GIF", {".gif"}), (b"GIF89a", "GIF", {".gif"}),
               (b"SQLite format 3\x00", "SQLite", {".db",".sqlite",".sqlite3"}),
               (b"RIFF", "RIFF candidate", {".wav",".avi",".webp"}),
-              (b"\x1f\x8b", "GZIP", {".gz",".tgz"}))
+              (b"\x1f\x8b", "GZIP", {".gz",".tgz"}),
+              (b"BM", "BMP candidate", {".bmp",".dib"}),
+              (b"II*\x00", "TIFF", {".tif",".tiff"}), (b"MM\x00*", "TIFF", {".tif",".tiff"}))
 
 
 def _read_regular(path, limit):
@@ -143,7 +145,8 @@ def correlate(events):
         key=(event["actor"],event["asset"])
         edges[key].append(event["id"])
         timestamp=_timestamp(event["timestamp"])
-        history=failures[key]
+        # Never combine authentication counts across unverified source labels.
+        history=failures[(*key,event["source"])]
         history[:]=[(t,i) for t,i in history if (timestamp-t).total_seconds()<=300]
         if event["kind"]=="login_failure":
             history.append((timestamp,event["id"]))
@@ -152,7 +155,7 @@ def correlate(events):
             if len(earlier)>=3:
                 findings.append({"rule":"Repeated failures followed by success",
                                  "level":"review","event_ids":[i for _,i in earlier]+[event["id"]],
-                                 "explanation":"At least three reported failures in five minutes before a reported success for the same labels. Could be ordinary retries; verify source logs."})
+                                 "explanation":"At least three reported failures in five minutes before a reported success for the same actor, asset and source labels. Could be ordinary retries; verify source logs."})
             history.clear()
     return {"timeline":timeline,
             "nodes":sorted([{"id":"actor:"+a,"label":a,"type":"actor"} for a in {k[0] for k in edges}]+
