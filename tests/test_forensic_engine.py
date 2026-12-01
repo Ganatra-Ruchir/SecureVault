@@ -70,3 +70,9 @@ class ForensicTests(unittest.TestCase):
             path.write_text('[{"id":"a","id":"b"}]',encoding="utf8")
             with self.assertRaises(ValueError):
                 import_events(path)
+
+    def test_equal_timestamps_are_not_ordered_causal_evidence(self):
+        events=synthetic_events()
+        for row in events[:4]:
+            row["timestamp"]="2026-01-01T09:00:00Z"
+        self.assertEqual(correlate(events)["findings"],[])

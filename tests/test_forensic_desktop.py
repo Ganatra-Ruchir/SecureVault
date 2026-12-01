@@ -19,6 +19,14 @@ class WorkbenchTests(unittest.TestCase):
                 self.assertEqual(len(app.table.get_children()),6)
                 self.assertEqual(len(app.case["findings"]),1)
                 self.assertGreater(len(app.graph.find_all()),2)
+                app.review_picker.current(1)
+                app.show_selection()
+                self.assertEqual(len(app.table.get_children()),4)
+                app.inspect_node({"type":"actor","label":"demo-reviewer"})
+                self.assertEqual(len(app.table.get_children()),1)
+                app.review_picker.current(0)
+                app.show_selection()
+                self.assertEqual(len(app.table.get_children()),6)
                 path=Path(tmp)/"sample.bin"
                 path.write_bytes(bytes(range(256))*8)
                 with patch("forensic_desktop.filedialog.askopenfilename",return_value=str(path)):

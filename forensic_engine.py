@@ -144,9 +144,10 @@ def correlate(events):
         if event["kind"]=="login_failure":
             history.append((timestamp,event["id"]))
         elif event["kind"]=="login_success":
-            if len(history)>=3:
+            earlier=[(t,i) for t,i in history if t<timestamp]
+            if len(earlier)>=3:
                 findings.append({"rule":"Repeated failures followed by success",
-                                 "level":"review","event_ids":[i for _,i in history]+[event["id"]],
+                                 "level":"review","event_ids":[i for _,i in earlier]+[event["id"]],
                                  "explanation":"At least three reported failures in five minutes before a reported success for the same labels. Could be ordinary retries; verify source logs."})
             history.clear()
     return {"timeline":timeline,

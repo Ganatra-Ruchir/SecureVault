@@ -52,10 +52,16 @@ class Workbench:
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
         self.graph.pack(fill="both",expand=True)
         self.graph.bind("<Configure>",lambda _:self.draw())
+        self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
+        ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690).pack(fill="x",side="bottom")
         self.finding=tk.StringVar()
         ttk.Label(self.timeline_page,textvariable=self.finding,wraplength=690).pack(anchor="w",fill="x",pady=(0,8))
-        self.table=ttk.Treeview(self.timeline_page,columns=("time","kind","actor","asset","source"),show="headings")
-        for key,width in (("time",200),("kind",150),("actor",115),("asset",115),("source",95)):
+        self.review=tk.StringVar(value="All observations")
+        self.review_picker=ttk.Combobox(self.timeline_page,textvariable=self.review,state="readonly")
+        self.review_picker.pack(fill="x",pady=(0,6))
+        self.review_picker.bind("<<ComboboxSelected>>",lambda _:self.show_selection())
+        self.table=ttk.Treeview(self.timeline_page,columns=("id","time","kind","actor","asset","source"),show="headings")
+        for key,width in (("id",80),("time",180),("kind",125),("actor",100),("asset",100),("source",85)):
             self.table.heading(key,text=key.title())
             self.table.column(key,width=width,minwidth=60)
         bar=ttk.Scrollbar(self.timeline_page,command=self.table.yview)
@@ -75,6 +81,9 @@ class Workbench:
         self.case=None
         self.binary=None
         self.table.delete(*self.table.get_children())
+        self.review_picker.configure(values=("All observations",))
+        self.review.set("All observations")
+        self.graph_note.set("Select a node to inspect its reported observations.")
         self.summary.set("No active case")
         self.finding.set("Import events or open a synthetic case.")
         self.binary_text.set("Choose a regular file up to 8 MiB. Only derived metadata is displayed.")
@@ -100,12 +109,40 @@ class Workbench:
         self.case=correlate(events)
         c=self.case
         self.summary.set(f"{label}    |    {len(c['timeline'])} observations    |    {len(c['edges'])} relationships    |    {len(c['findings'])} review hypotheses")
-        self.table.delete(*self.table.get_children())
-        for event in c["timeline"]:
-            self.table.insert("","end",values=tuple(event[k] for k in ("timestamp","kind","actor","asset","source")))
-        first=c["findings"][0] if c["findings"] else None
-        self.finding.set((first["explanation"]+" Evidence: "+", ".join(first["event_ids"][:12]) if first else "No rule matches. This does not establish safety.")+"\n"+c["limitation"])
+        choices=["All observations"]+[f"Review {i+1} · {f['rule']}" for i,f in enumerate(c["findings"])]
+        self.review_picker.configure(values=choices)
+        self.review.set("All observations")
+        self.show_selection()
         self.draw()
+
+    def populate_timeline(self,events):
+        self.table.delete(*self.table.get_children())
+        for event in events:
+            self.table.insert("","end",values=tuple(event[k] for k in ("id","timestamp","kind","actor","asset","source")))
+
+    def show_selection(self):
+        if not self.case:
+            return
+        idx=self.review_picker.current()-1
+        if 0<=idx<len(self.case["findings"]):
+            finding=self.case["findings"][idx]
+            ids=set(finding["event_ids"])
+            events=[e for e in self.case["timeline"] if e["id"] in ids]
+            self.finding.set(finding["explanation"]+"\\n"+self.case["limitation"])
+        else:
+            events=self.case["timeline"]
+            self.finding.set(f"{len(self.case['findings'])} review hypotheses. Select a review to inspect supporting observations. "+self.case["limitation"])
+        self.populate_timeline(events)
+
+    def inspect_node(self,node):
+        if not self.case:
+            return
+        events=[e for e in self.case["timeline"] if e[node["type"]]==node["label"]]
+        self.graph_note.set(f"{node['type'].title()}: {node['label']} — {len(events)} reported observations")
+        self.review.set("All observations")
+        self.populate_timeline(events)
+        self.finding.set(f"Node selection: {node['label']} ({node['type']}). "+self.case["limitation"])
+        self.tabs.select(self.timeline_page)
 
     def draw(self):
         canvas=self.graph
@@ -128,9 +165,11 @@ class Workbench:
                 canvas.create_line(x,y,u,v,fill="#83A3AC",width=1+min(3,len(edge["event_ids"])))
         for node in actors+assets:
             x,y=coords[node["id"]]
-            canvas.create_rectangle(x-68,y-15,x+68,y+15,fill=DARK if node["type"]=="actor" else ACCENT,outline="")
+            tag="node-"+node["id"]
+            canvas.create_rectangle(x-68,y-15,x+68,y+15,fill=DARK if node["type"]=="actor" else ACCENT,outline="",tags=(tag,))
             label=node["label"]
-            canvas.create_text(x,y,text=label if len(label)<=18 else label[:17]+"…",fill="white",font=("TkDefaultFont",9))
+            canvas.create_text(x,y,text=label if len(label)<=18 else label[:17]+"…",fill="white",font=("TkDefaultFont",9),tags=(tag,))
+            canvas.tag_bind(tag,"<Button-1>",lambda _,n=node:self.inspect_node(n))
         canvas.create_text(w*.25,22,text="ACTORS",fill=MUTED)
         canvas.create_text(w*.75,22,text="ASSETS",fill=MUTED)
         if len(nodes)>len(coords):

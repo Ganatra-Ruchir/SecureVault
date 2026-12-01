@@ -45,3 +45,10 @@ sanitized packet/log import, local statistical analysis, evidence navigation,
 defensive recovery simulation, and reproducible report exports.
 No covert credential collection, surveillance, exploit automation or
 authentication bypass. Independent security review remains required.
+
+## Evidence navigation
+
+Click an actor or asset to inspect its event subset. The timeline displays
+source and event IDs, and the review selector shows only the observations
+supporting each rule match. Equal timestamps do not establish order and are
+excluded from the preceding-failure threshold. No causal claim is made.
