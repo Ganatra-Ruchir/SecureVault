@@ -31,3 +31,13 @@ class FormatTests(unittest.TestCase):
         self.assertFalse(inspect_structure(b"PK\x03\x04fake")["end_record_candidate"])
         self.assertEqual(inspect_structure(b"\x1f\x8b")["header_complete"],False)
         self.assertEqual(inspect_structure(b"GIF89a")["width"],None)
+
+    def test_truncated_headers_and_bounded_mutations(self):
+        import random
+        rng=random.Random(42)
+        headers=(b"\x89PNG\r\n\x1a\n",b"SQLite format 3\x00",b"RIFF\x00\x00\x00\x00WAVE",b"GIF89a",b"PK\x03\x04",b"%PDF-",b"\x1f\x8b")
+        for header in headers:
+            for size in (0,1,8,12,31,100,512):
+                payload=header+bytes(rng.randrange(256) for _ in range(size))
+                result=inspect_structure(payload)
+                self.assertIn("format",result)

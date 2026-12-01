@@ -1,7 +1,6 @@
 """Reference benchmark dashboard, with no operational scoring."""
 import tkinter as tk
 from tkinter import ttk
-from research_model import evaluate
 
 # Exact observed confusion counts from Actions run 46731890398. Rechecked
 # against the training result in CI; not model selection or test-set tuning.
@@ -42,9 +41,8 @@ class ResearchView:
             button=ttk.Radiobutton(controls,text=label,value=key,variable=self.metric,command=self.draw)
             button.pack(side="left",padx=(0,12))
             self.buttons.append(button)
-        self.chart=tk.Canvas(self.frame,bg="white",height=135,highlightthickness=0)
-        self.chart.pack(fill="both",expand=True,pady=8)
-        self.chart.bind("<Configure>",lambda _:self.draw())
+        self.note=ttk.Label(self.frame,text="Research only — high false-positive rates; no operational scoring.",wraplength=700,style="Muted.TLabel")
+        self.note.pack(fill="x",pady=(6,0))
         self.table=ttk.Treeview(self.frame,columns=("model","precision","recall","f1","fpr"),show="headings",height=3)
         for key,label,width in (("model","Model",165),("precision","Precision",92),("recall","Recall",80),("f1","F1",80),("fpr","False positives",120)):
             self.table.heading(key,text=label)
@@ -52,9 +50,10 @@ class ResearchView:
         for key,counts in REFERENCE.items():
             m=metrics(counts)
             self.table.insert("","end",values=(LABELS[key],*(f"{100*m[k]:.1f}%" for k in ("precision","recall","f1","false_positive_rate"))))
-        self.table.pack(fill="x")
-        self.note=ttk.Label(self.frame,text="Research only. High false-positive rates; neither model is approved for operational scoring. Two public series do not establish generalization.",wraplength=700,style="Muted.TLabel")
-        self.note.pack(fill="x",pady=(8,0))
+        self.table.pack(side="bottom",fill="x")
+        self.chart=tk.Canvas(self.frame,bg="white",height=90,highlightthickness=0)
+        self.chart.pack(fill="both",expand=True,pady=6)
+        self.chart.bind("<Configure>",lambda _:self.draw())
 
     def draw(self):
         c=self.chart

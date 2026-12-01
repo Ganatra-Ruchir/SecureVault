@@ -17,3 +17,9 @@ commit certificates, passwords or keys. Microsoft reference:
 https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-sign-a-file
 No certificate or paid signing service has been provisioned. Do not bypass
 SmartScreen or trust unsigned builds for production data.
+
+Bundle checksums exclude the manifest itself. The automatic audit uses
+pip-audit against the inspected Linux runtime dependency inventory and
+Bandit's high-severity/high-confidence filter on selected source modules.
+Passing these narrow checks is not a comprehensive source or dependency audit,
+and does not authenticate the unsigned Windows bundle.
