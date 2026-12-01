@@ -1,107 +1,65 @@
-# 🔐 SecureVault
+# SecureVault
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Security](https://img.shields.io/badge/Security-AES--256-red.svg)]()
+An experimental local Python credential vault. No account, network service,
+browser scraping, or automatic credential collection. This is not an audited
+replacement for a mature password manager.
 
-A secure, encrypted password manager built with Python. Features military-grade AES-256 encryption, master password protection, and a secure password generator.
+## Run locally
 
-## ✨ Features
-
-- 🔒 **AES-256 Encryption** - Industry-standard encryption for your passwords
-- 🔑 **Master Password Protection** - Single password to unlock your vault
-- 🎲 **Password Generator** - Create strong, random passwords
-- 📊 **Password Strength Checker** - Analyze password security
-- 💾 **Local Storage** - Your data never leaves your machine
-- 🐍 **Pure Python** - No external dependencies except cryptography
-
-## 🚀 Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/Ranchiro/SecureVault.git
-cd SecureVault
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## 📖 Usage
-
-### Basic Usage
+Use Python 3.12 or newer. Install dependencies with
+`python -m pip install -r requirements.txt`. Run the synthetic test suite using
+`python -m unittest discover -s tests -v`.
 
 ```python
+from getpass import getpass
 from vault import SecureVault
 
-# Create and unlock vault
-vault = SecureVault()
-vault.unlock("your_master_password")
-
-# Add a password
-vault.add_password("github", "username", "secure_password")
-
-# Retrieve a password
-creds = vault.get_password("github")
-print(creds["username"], creds["password"])
-
-# List all services
-print(vault.list_services())
+vault = SecureVault("local.enc")
+if not vault.unlock(getpass("Master password: ")):
+    raise SystemExit("Unable to unlock or create vault")
+try:
+    print(vault.list_services())  # service names only
+finally:
+    vault.lock()
 ```
 
-### Password Generator
+New vaults require at least 15 characters; use a long independently generated
+master passphrase. Never put a real master password in code or terminal
+arguments. The existing add_password, get_password, list_services and
+delete_password methods require an unlocked vault.
 
-```python
-from password_generator import PasswordGenerator
+## Storage and compatibility
 
-gen = PasswordGenerator()
+- New files contain a version marker, a unique random 16-byte salt and a Fernet
+  token. PBKDF2-HMAC-SHA256 uses 600,000 iterations. Fernet authenticates
+  ciphertext using HMAC-SHA256 and encrypts with AES-128-CBC; it is not AES-256.
+- Existing ciphertext with its original 16-byte salt and 480,000 iterations
+  remains readable and writable in its original format. For a legacy vault,
+  keep its original salt, and supply legacy_salt_file if it is outside the
+  working directory. This version does not automatically migrate legacy data.
+- New vaults need only one encrypted file for backup. Legacy vaults require
+  both ciphertext and salt. Store backups separately, test recovery with
+  synthetic data, and never commit any vault files or credentials.
+- Failed authentication clears the session; data operations then fail closed.
+  Updates write encrypted bytes to a same-directory temporary file, flush them,
+  and replace the destination. New files use no-clobber hard-link creation;
+  unsupported filesystems fail closed. Use a private local directory.
+- One writer only. The stale-file check detects sequential conflicting edits,
+  not simultaneous races. Directory metadata durability after power loss and
+  secure memory erasure are not guaranteed. POSIX temporary files are private;
+  Windows access control depends on the destination directory.
 
-# Generate a secure password
-password = gen.generate(length=20)
-print(password)  # e.g., "K#9mP@xL2$vNq8Yw!Z"
+## Current limitations
 
-# Generate a passphrase
-phrase = gen.generate_passphrase(word_count=4)
-print(phrase)  # e.g., "apple-delta-sierra-echo"
+No cloud sync, recovery service, audited desktop interface, process lock,
+automatic locking or secure clipboard integration. A compromised device or
+Python process can read secrets while unlocked. Lost master passwords cannot
+be recovered here. The legacy password generator's 30-word list is too small
+for a secure default four-word master passphrase; do not use it for that
+purpose. Its composition-based strength score is not a guessability estimate.
 
-# Check password strength
-result = gen.check_strength("MyP@ssw0rd!")
-print(result["strength"])  # "strong"
-```
+See [SECURITY.md](SECURITY.md) for threat model and references.
 
-## 🔒 Security
+## License
 
-- Uses **PBKDF2** with 480,000 iterations for key derivation
-- **AES-256** encryption via the Fernet implementation
-- Passwords are **never stored in plain text**
-- Master password is **never saved** to disk
-
-## 📁 Project Structure
-
-```
-SecureVault/
-├── vault.py              # Core encryption module
-├── password_generator.py # Password generation utility
-├── requirements.txt      # Project dependencies
-├── LICENSE               # MIT License
-└── README.md             # Documentation
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to:
-
-1. Fork the repository
-2. Create a feature branch
-3. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👤 Author
-
-**Ruchir Ganatra** - [@Ranchiro](https://github.com/Ranchiro)
-
----
-
-⭐ Star this repo if you find it useful!
+MIT; see LICENSE.
