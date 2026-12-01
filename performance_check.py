@@ -18,13 +18,16 @@ def run():
             "bytes":1000+i%7,"source":"synthetic"} for i in range(MAX_EVENTS)]
     result={}
     def measure(label,fn):
-        tracemalloc.start()
         begin=time.perf_counter()
         value=fn()
         elapsed=time.perf_counter()-begin
+        tracemalloc.start()
+        begin=time.perf_counter()
+        fn()
+        traced_elapsed=time.perf_counter()-begin
         _,peak=tracemalloc.get_traced_memory()
         tracemalloc.stop()
-        result[label]={"seconds":round(elapsed,4),"peak_python_bytes":peak}
+        result[label]={"seconds":round(elapsed,4),"traced_seconds":round(traced_elapsed,4),"peak_python_bytes":peak}
         return value
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)/"synthetic.bin"
@@ -32,7 +35,7 @@ def run():
         assert measure("8_mib_file",lambda:analyze_file(p))["size"]==MAX_FILE
         assert len(measure("2000_events",lambda:correlate(events))["timeline"])==MAX_EVENTS
         assert len(measure("2000_flows",lambda:analyze_flows(flows))["rows"])==MAX_EVENTS
-    return {"synthetic_limits":result,"limitations":"Single CI runner; Python tracked allocations only, not whole-process RSS or GUI latency."}
+    return {"synthetic_limits":result,"limitations":"Single CI runner; normal and traced timings use separate runs, Python tracked allocations only; not whole-process RSS or GUI latency."}
 
 
 if __name__=="__main__":

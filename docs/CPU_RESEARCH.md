@@ -14,3 +14,18 @@ prior median >=0.5 baseline. Report pooled and per-series confusion counts;
 do not compare scores across CPU and network tasks as an improvement.
 Run python research_v2.py --output cpu-model-results.json. No runtime
 security scoring or deployment approval.
+
+## Measured result: run 46735285378
+
+11,976 train, 3,992 validation, 11,976 holdout rows. Selected threshold .84,
+validation FPR 4.60%, validation recall 12.41%. Test confusion counts:
+
+| Model | TP | FP | TN | FN | F1 |
+|---|---:|---:|---:|---:|---:|
+| Fixed rule |44|77|11153|702|.1015|
+| Trained logistic |16|22|11208|730|.0408|
+
+Test false-positive rate .196% vs baseline .686%; recall 2.14% vs 5.90%.
+The trained model misses almost all labeled anomalies and is rejected for
+operational use. No test-set retuning or superiority claim. Further model
+selection requires a fresh holdout and broader independent sources.

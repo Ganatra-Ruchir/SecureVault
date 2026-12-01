@@ -66,6 +66,17 @@ class Workbench(CaseControls):
         self.tabs.add(self.timeline_page,text="Timeline")
         self.tabs.add(self.binary_page,text="Binary")
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
+        metricrow=ttk.Frame(self.graph_page)
+        metricrow.pack(fill="x",pady=(0,7))
+        self.graph_metrics=[]
+        for i,label in enumerate(("ACTORS","ASSETS","RELATIONSHIPS")):
+            metricrow.columnconfigure(i,weight=1,uniform="graphmetric")
+            cell=ttk.Frame(metricrow,style="Brand.TFrame",padding=(10,5))
+            cell.grid(row=0,column=i,sticky="nsew",padx=(0,5 if i<2 else 0))
+            value=tk.StringVar(value="0")
+            ttk.Label(cell,textvariable=value,style="Brand.TLabel",font=("TkDefaultFont",16,"bold")).pack(anchor="w")
+            ttk.Label(cell,text=label,style="Brand.TLabel",font=("TkDefaultFont",9)).pack(anchor="w")
+            self.graph_metrics.append(value)
         self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
         self.graph_footer=ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690)
         self.graph_footer.pack(fill="x",side="bottom",pady=(6,0))
@@ -127,6 +138,8 @@ class Workbench(CaseControls):
         self.render_timeline()
         self.node_picker.configure(values=())
         self.node_choice.set("")
+        for value in self.graph_metrics:
+            value.set("0")
         self.review_picker.configure(values=("All observations",))
         self.review.set("All observations")
         self.graph_note.set("Select a node to inspect its reported observations.")
@@ -167,6 +180,9 @@ class Workbench(CaseControls):
         self.model["events"]=c["timeline"]
         self.update_case_views()
         self.summary.set(f"{label}    |    {len(c['timeline'])} observations    |    {len(c['edges'])} relationships    |    {len(c['findings'])} review hypotheses")
+        counts=(sum(n["type"]=="actor" for n in c["nodes"]),sum(n["type"]=="asset" for n in c["nodes"]),len(c["edges"]))
+        for value,count in zip(self.graph_metrics,counts):
+            value.set(f"{count:,}")
         self.node_picker.configure(values=[n["id"] for n in c["nodes"]])
         self.node_choice.set("")
         self.query.set("")

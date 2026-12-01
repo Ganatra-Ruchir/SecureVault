@@ -108,3 +108,7 @@ Performance checks use synthetic inputs at current supported limits
 (8 MiB file, 2,000 events, 2,000 flow summaries) and report time and Python
 allocation peak, not production scalability. See CPU_RESEARCH.md for the
 separate trained-model research; operational scores are not enabled.
+
+The binary inspector now computes block and global entropy using a single
+histogram pass. The capacity check separates uninstrumented elapsed time
+from traced allocation measurement; timing with tracing is not UI latency.

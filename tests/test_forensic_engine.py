@@ -81,3 +81,16 @@ class ForensicTests(unittest.TestCase):
         rows=synthetic_events()
         rows[0]["source"]="different-source"
         self.assertEqual(correlate(rows)["findings"],[])
+
+    def test_block_and_global_entropy_match_reference(self):
+        from forensic_engine import entropy, BLOCK
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"mixed.bin"
+            payload=b"A"*BLOCK+bytes(range(256))*10
+            p.write_bytes(payload)
+            result=analyze_file(p)
+            self.assertEqual(result["entropy"],round(entropy(payload),4))
+            self.assertEqual([b["entropy"] for b in result["blocks"]],[0.,8.])
+            self.assertEqual(sum(b["length"] for b in result["blocks"]),len(payload))
