@@ -118,11 +118,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python research_model.py --output model-results.json
+      - run: python research_v2.py --output cpu-model-results.json
       - run: python -c "import json; from research_view import verify_reference; verify_reference(json.load(open('model-results.json')))"
       - uses: actions/upload-artifact@v4
         with:
           name: svx-model-research
-          path: model-results.json
+          path: |
+            model-results.json
+            cpu-model-results.json
           retention-days: 7
   security-review:
     runs-on: ubuntu-latest
@@ -137,7 +140,7 @@ jobs:
       - run: python -m pip install pip-audit==2.9.0 bandit==1.8.3
       - run: pip-audit -r dependencies.txt --no-deps --format json --output dependency-audit.json
       - if: always()
-        run: bandit -lll -iii -f json -o static-audit.json vault.py desktop.py vault_cli.py password_generator.py forensic_engine.py forensic_desktop.py case_intelligence.py case_archive.py case_ui.py format_analysis.py research_model.py research_view.py
+        run: bandit -lll -iii -f json -o static-audit.json vault.py desktop.py vault_cli.py password_generator.py forensic_engine.py forensic_desktop.py case_intelligence.py case_archive.py case_ui.py format_analysis.py research_model.py research_view.py research_v2.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
