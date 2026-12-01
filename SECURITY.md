@@ -21,6 +21,6 @@ master passwords.
 Threat model: offline theft or accidental corruption of encrypted files,
 wrong passwords, and interrupted application writes. Not covered: malware,
 keyloggers, live process inspection, hostile local directory permissions,
-simultaneous writers, filesystem rollback, physical memory access, or
+writers that bypass the advisory lock (including older clients and path aliases), filesystem rollback, physical memory access, or
 guaranteed erasure. Fernet exposes token creation time. Use OS-level device
 security and a trusted private directory. No claim of certification.

@@ -9,7 +9,7 @@ from unittest.mock import patch
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from vault import SecureVault
+from vault import SecureVault, _writer_lock
 
 
 class VaultTests(unittest.TestCase):
@@ -72,7 +72,7 @@ class VaultTests(unittest.TestCase):
                 self.vault.add_password("new", "user", "secret")
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(self.vault.list_services(), ["example.invalid"])
-        self.assertEqual(list(Path(".").iterdir()), [self.path])
+        self.assertEqual(set(Path(".").iterdir()), {self.path, Path("test.enc.lock")})
 
     def test_tampering_rejected_without_rewrite(self):
         self.populate()
@@ -104,6 +104,30 @@ class VaultTests(unittest.TestCase):
         self.assertFalse(self.vault.unlock(self.password))
         self.assertFalse(Path("vault.salt").exists())
         self.assertEqual(self.path.read_bytes(), b"legacy damaged ciphertext")
+
+    def test_other_process_lock_blocks_write(self):
+        import subprocess
+        import sys
+        self.populate()
+        before = self.path.read_bytes()
+        module_dir = str(Path(__file__).resolve().parents[1])
+        script = ("import sys; sys.path.insert(0,sys.argv[1]); "
+                  "from pathlib import Path; from vault import _writer_lock\n"
+                  "with _writer_lock(Path(sys.argv[2])):\n"
+                  " print('ready',flush=True); input()")
+        child = subprocess.Popen([sys.executable, "-c", script, module_dir,
+                                  str(self.path.absolute())],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual(child.stdout.readline().strip(), "ready")
+            with self.assertRaises(RuntimeError):
+                self.vault.add_password("busy", "user", "synthetic")
+            self.assertEqual(self.path.read_bytes(), before)
+        finally:
+            child.communicate("\n", timeout=10)
+        self.vault.add_password("after", "user", "synthetic")
+        self.assertIn("after", self.vault.list_services())
 
     def test_stale_session_cannot_overwrite_newer_file(self):
         self.populate()

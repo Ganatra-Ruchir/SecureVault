@@ -44,15 +44,16 @@ delete_password methods require an unlocked vault.
   Updates write encrypted bytes to a same-directory temporary file, flush them,
   and replace the destination. New files use no-clobber hard-link creation;
   unsupported filesystems fail closed. Use a private local directory.
-- One writer only. The stale-file check detects sequential conflicting edits,
-  not simultaneous races. Directory metadata durability after power loss and
+- Cooperating writers use an OS lock on a persistent sidecar file and compare
+  the encrypted snapshot before replacing it. Do not remove the lock sidecar
+  while the application is running. Use a single canonical path on a private
+  local filesystem; network shares, aliases and old clients are unsupported. Directory metadata durability after power loss and
   secure memory erasure are not guaranteed. POSIX temporary files are private;
   Windows access control depends on the destination directory.
 
 ## Current limitations
 
-No cloud sync, recovery service, audited desktop interface, process lock,
-automatic locking or secure clipboard integration. A local terminal interface is available. A compromised device or
+No cloud sync, recovery service, audited desktop interface or secure clipboard integration. A local terminal interface is available. A compromised device or
 Python process can read secrets while unlocked. Lost master passwords cannot
 be recovered here. The old 30-word passphrase fallback and composition score have been removed.
 
@@ -86,3 +87,13 @@ See [SECURITY.md](SECURITY.md) for threat model and references.
 ## License
 
 MIT; see LICENSE.
+
+## Desktop preview (local only)
+
+Run `python desktop.py /path/to/private/local.enc` with Tk installed. The
+workspace includes search, masked credential editing, random generation,
+explicit replacement confirmation and local health counts. It locks after
+five minutes without keyboard or mouse button activity in the application.
+Revealed fields remask after five seconds. This is application inactivity,
+not an OS screen-lock detector. No clipboard integration, browser extension
+or packaged installer yet. Use synthetic data pending independent review.

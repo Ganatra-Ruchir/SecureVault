@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,6 +45,36 @@ def _validate(data):
         if not all(isinstance(entry.get(key), str) for key in ("username", "password", "added")):
             raise ValueError("Invalid credential fields")
     return data
+
+
+@contextmanager
+def _writer_lock(path):
+    """Cooperating processes lock the same persistent sidecar, never unlink it."""
+    sidecar = path.with_name(path.name + ".lock")
+    if sidecar.is_symlink():
+        raise OSError("Symbolic lock files are unsupported")
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(sidecar, flags, 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+            # Windows supports locking a byte beyond EOF.
+            try:
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            except OSError as exc:
+                raise RuntimeError("Another writer is busy") from exc
+        elif os.name == "posix":
+            import fcntl
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RuntimeError("Another writer is busy") from exc
+        else:
+            raise OSError("Unsupported locking platform")
+        yield
+    finally:
+        # Closing the descriptor releases the OS lock, including on failure.
+        os.close(fd)
 
 
 class SecureVault:
@@ -150,14 +181,14 @@ class SecureVault:
 
     def _persist(self, data):
         self._require_unlocked()
-        # Detect already-stale sessions; this is not interprocess locking.
-        if _read(self.vault_file) != self._snapshot:
-            self.lock()
-            raise RuntimeError("Vault changed on disk; unlock again before editing")
-        raw = self._encode(self._fernet, self._prefix, data)
-        self._atomic_write(raw)
-        self._snapshot = raw
-        self._data = data
+        with _writer_lock(self.vault_file):
+            if _read(self.vault_file) != self._snapshot:
+                self.lock()
+                raise RuntimeError("Vault changed on disk; unlock again before editing")
+            raw = self._encode(self._fernet, self._prefix, data)
+            self._atomic_write(raw)
+            self._snapshot = raw
+            self._data = data
 
     def save(self):
         self._persist(self._data)
