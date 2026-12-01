@@ -165,6 +165,84 @@ class VaultTests(unittest.TestCase):
             self.vault.add_password("stale", "user", "test")
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_rotation_reauth_backup_and_stale_session(self):
+        self.populate()
+        backup = Path("before.enc")
+        self.vault.backup(backup)
+        old_prefix = self.path.read_bytes()[:20]
+        stale = SecureVault(self.path)
+        self.assertTrue(stale.unlock(self.password, create=False))
+        new = "different synthetic master phrase"
+        self.vault.change_master_password(self.password, new)
+        self.assertNotEqual(self.path.read_bytes()[:20], old_prefix)
+        self.assertTrue(self.vault.is_unlocked)
+        self.assertEqual(self.vault.get_password("example.invalid")["password"], "synthetic-secret")
+        with self.assertRaises(RuntimeError):
+            stale.add_password("stale", "demo", "synthetic")
+        self.assertFalse(stale.is_unlocked)
+        self.assertFalse(SecureVault(self.path).unlock(self.password, create=False))
+        self.assertTrue(SecureVault(self.path).unlock(new, create=False))
+        self.assertTrue(SecureVault(backup).unlock(self.password, create=False))
+        self.assertFalse(SecureVault(backup).unlock(new, create=False))
+
+    def test_rotation_wrong_password_and_write_failure(self):
+        self.populate()
+        before = self.path.read_bytes()
+        new = "different synthetic master phrase"
+        with self.assertRaises(PermissionError):
+            self.vault.change_master_password("incorrect", new)
+        self.assertFalse(self.vault.is_unlocked)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertTrue(self.vault.unlock(self.password, create=False))
+        with patch("vault.os.replace", side_effect=OSError("synthetic failure")):
+            with self.assertRaises(OSError):
+                self.vault.change_master_password(self.password, new)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertTrue(self.vault.is_unlocked)
+        self.assertTrue(SecureVault(self.path).unlock(self.password, create=False))
+        self.assertFalse(SecureVault(self.path).unlock(new, create=False))
+
+    def test_open_only_missing_and_nonregular(self):
+        self.assertFalse(self.vault.unlock(self.password, create=False))
+        self.assertFalse(self.path.exists())
+        self.path.mkdir()
+        self.assertFalse(self.vault.unlock(self.password))
+        self.assertTrue(self.path.is_dir())
+
+    @unittest.skipUnless(hasattr(os,"mkfifo"),"POSIX FIFO")
+    def test_fifo_refused_without_blocking(self):
+        os.mkfifo(self.path)
+        self.assertFalse(self.vault.unlock(self.password))
+
+    def test_authenticated_duplicate_json_rejected(self):
+        from vault import MAGIC, NEW_ITERATIONS
+        salt=os.urandom(16)
+        cipher=Fernet(self.vault._derive_key(self.password,salt,NEW_ITERATIONS))
+        raw=MAGIC+salt+cipher.encrypt(b'{"created":"one","created":"two","passwords":{}}')
+        self.path.write_bytes(raw)
+        self.assertFalse(self.vault.unlock(self.password,create=False))
+        self.assertEqual(self.path.read_bytes(),raw)
+
+    def test_legacy_salt_change_and_explicit_migration(self):
+        salt=os.urandom(16)
+        salt_path=Path("vault.salt")
+        salt_path.write_bytes(salt)
+        cipher=Fernet(self.vault._derive_key(self.password,salt,480000))
+        self.path.write_bytes(cipher.encrypt(b'{"created":"legacy","passwords":{}}'))
+        self.assertTrue(self.vault.unlock(self.password,create=False))
+        before=self.path.read_bytes()
+        salt_path.write_bytes(os.urandom(16))
+        with self.assertRaises(RuntimeError):
+            self.vault.add_password("example.invalid","demo","synthetic")
+        self.assertEqual(self.path.read_bytes(),before)
+        salt_path.write_bytes(salt)
+        self.assertTrue(self.vault.unlock(self.password,create=False))
+        new="different synthetic master phrase"
+        self.vault.change_master_password(self.password,new)
+        self.assertTrue(self.path.read_bytes().startswith(b"SV2\x00"))
+        self.assertEqual(salt_path.read_bytes(),salt)
+        self.assertTrue(SecureVault(self.path,"missing.salt").unlock(new,create=False))
+
 
 if __name__ == "__main__":
     unittest.main()

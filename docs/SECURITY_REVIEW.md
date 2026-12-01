@@ -23,3 +23,20 @@ pip-audit against the inspected Linux runtime dependency inventory and
 Bandit's high-severity/high-confidence filter on selected source modules.
 Passing these narrow checks is not a comprehensive source or dependency audit,
 and does not authenticate the unsigned Windows bundle.
+
+## Internal cryptographic reliability review
+
+Concrete defects addressed: reads previously accepted nonregular files and
+could block on a FIFO; authenticated JSON could contain ambiguous duplicate
+keys; legacy mutations did not verify the separate salt snapshot; missing
+files could be created in open-only workflows. The core now bounds regular
+reads, rejects duplicate/nonfinite JSON, checks the legacy salt on writes,
+and exposes explicit open-only mode. Rekey reauthenticates current ciphertext,
+uses a fresh salt, and atomically replaces encrypted bytes after complete
+validation. A failed reauthentication locks the session. Existing backup
+files retain their previous passphrase; explicit legacy rekey migrates to
+SV2 without deleting the original salt. Tested with synthetic values only.
+Remaining threats: hostile filesystem races, hardlink aliases, unsupported
+network filesystems, memory scraping, power-loss durability of directory
+entries, independent cryptographic assessment. One instance is not a
+thread-safe shared object. Do not claim independent review.
