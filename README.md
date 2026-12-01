@@ -179,3 +179,10 @@ selected checkpoint into the working copy, and save/open a separate .svxb
 casebook. No automatic collection or original evidence contents are retained.
 Eight revisions per book; archive size bounded. Existing .svx snapshots remain
 supported. See [Casebook design](docs/CASEBOOK.md).
+
+## Practical document integrity workspace
+
+Open Integrity in SecureVault X to compare explicitly selected approved
+documents and backups with later copies, preserve encrypted baselines and
+export aggregate review reports. No background scanning or content retention.
+See [operational workflow](docs/INTEGRITY.md).
