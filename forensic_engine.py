@@ -4,6 +4,7 @@ No discovery, network access, credential extraction, execution or raw memory
 dump parsing. The engine returns derived metadata rather than file contents.
 """
 import hashlib
+from format_analysis import inspect_structure
 import json
 import math
 import os
@@ -26,7 +27,10 @@ SIGNATURES = ((b"%PDF-", "PDF", {".pdf"}),
               (b"PK\x03\x04", "ZIP container", {".zip",".docx",".xlsx",".pptx",".jar"}),
               (b"\x7fELF", "ELF", {".elf",".so",""}),
               (b"MZ", "DOS/PE candidate", {".exe",".dll",".sys"}),
-              (b"GIF87a", "GIF", {".gif"}), (b"GIF89a", "GIF", {".gif"}))
+              (b"GIF87a", "GIF", {".gif"}), (b"GIF89a", "GIF", {".gif"}),
+              (b"SQLite format 3\x00", "SQLite", {".db",".sqlite",".sqlite3"}),
+              (b"RIFF", "RIFF candidate", {".wav",".avi",".webp"}),
+              (b"\x1f\x8b", "GZIP", {".gz",".tgz"}))
 
 
 def _read_regular(path, limit):
@@ -67,7 +71,7 @@ def analyze_file(path):
         flags.append("High byte diversity; compression or encryption may explain it")
     return {"sha256":hashlib.sha256(data).hexdigest(),"size":len(data),
             "signature":detected,"entropy":round(entropy(data),4),
-            "blocks":blocks,"indicators":flags,
+            "blocks":blocks,"indicators":flags,"structure":inspect_structure(data),
             "limitation":"Signature and entropy are structural observations, not proof of malware."}
 
 

@@ -35,13 +35,25 @@ def features(values):
                 statistics.pstdev(logs[i-WINDOW:i]))) for i in range(WINDOW,len(logs))]
 
 
-def load_series(path, windows):
+def read_points(path):
+    """Preserve source files, collapse equal timestamps using the median."""
+    grouped={}
+    last=None
     with Path(path).open(encoding="utf8",newline="") as stream:
-        rows=list(csv.DictReader(stream))
-    times=[datetime.fromisoformat(r["timestamp"]) for r in rows]
-    if any(b<=a for a,b in zip(times,times[1:])):
-        raise ValueError("Nonincreasing timestamps")
-    vals=[float(r["value"]) for r in rows]
+        for row in csv.DictReader(stream):
+            stamp=datetime.fromisoformat(row["timestamp"])
+            value=float(row["value"])
+            if last is not None and stamp<last:
+                raise ValueError("Decreasing timestamps")
+            if not math.isfinite(value) or not 0<=value<=1e12:
+                raise ValueError("Invalid metric")
+            grouped.setdefault(stamp,[]).append(value)
+            last=stamp
+    return list(grouped),[statistics.median(v) for v in grouped.values()],sum(len(v)-1 for v in grouped.values())
+
+
+def load_series(path, windows):
+    times,vals,_=read_points(path)
     intervals=[(datetime.fromisoformat(a),datetime.fromisoformat(b)) for a,b in windows]
     return [(x,int(any(a<=times[i]<=b for a,b in intervals))) for i,x in features(vals)]
 
@@ -136,6 +148,7 @@ def run(root=ROOT):
     return {"schema":"svx-model-research-v1","seed":SEED,"window":WINDOW,
             "train_series":TRAIN,"holdout_series":TEST,"training_rows":len(train),
             "training_positive_rows":sum(y for _,y in train),
+            "collapsed_duplicate_rows":{name:read_points(root/name)[2] for name in (TRAIN,TEST)},
             "input_sha256":{name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in (TRAIN,TEST,"windows.json")},
             "models":models,"holdout_metrics":metrics,
             "limitations":"Two public aggregate series, anomaly-window labels, fixed threshold, not official NAB scoring; no security or malware detection validity. Models are experimental and not approved for operational scoring."}

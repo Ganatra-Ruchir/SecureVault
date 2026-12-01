@@ -19,3 +19,15 @@ class ModelTests(unittest.TestCase):
         for value in (float("nan"),float("inf"),-1,True):
             with self.assertRaises(ValueError):
                 features([value])
+
+    def test_equal_timestamp_aggregation(self):
+        import tempfile
+        from pathlib import Path
+        from research_model import read_points
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"series.csv"
+            p.write_text("timestamp,value\n2020-01-01 00:00:00,2\n2020-01-01 00:00:00,4\n2020-01-01 00:01:00,8\n")
+            times,values,collapsed=read_points(p)
+            self.assertEqual(values,[3.,8.])
+            self.assertEqual(collapsed,1)
+            self.assertLess(times[0],times[1])
