@@ -1,107 +1,135 @@
-# 🔐 SecureVault
+# SecureVault
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Security](https://img.shields.io/badge/Security-AES--256-red.svg)]()
+An experimental local Python credential vault. No account, network service,
+browser scraping, or automatic credential collection. This is not an audited
+replacement for a mature password manager.
 
-A secure, encrypted password manager built with Python. Features military-grade AES-256 encryption, master password protection, and a secure password generator.
+## Run locally
 
-## ✨ Features
-
-- 🔒 **AES-256 Encryption** - Industry-standard encryption for your passwords
-- 🔑 **Master Password Protection** - Single password to unlock your vault
-- 🎲 **Password Generator** - Create strong, random passwords
-- 📊 **Password Strength Checker** - Analyze password security
-- 💾 **Local Storage** - Your data never leaves your machine
-- 🐍 **Pure Python** - No external dependencies except cryptography
-
-## 🚀 Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/Ranchiro/SecureVault.git
-cd SecureVault
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## 📖 Usage
-
-### Basic Usage
+Use Python 3.12 or newer. Install dependencies with
+`python -m pip install -r requirements.txt`. Run the synthetic test suite using
+`python -m unittest discover -s tests -v`.
 
 ```python
+from getpass import getpass
 from vault import SecureVault
 
-# Create and unlock vault
-vault = SecureVault()
-vault.unlock("your_master_password")
-
-# Add a password
-vault.add_password("github", "username", "secure_password")
-
-# Retrieve a password
-creds = vault.get_password("github")
-print(creds["username"], creds["password"])
-
-# List all services
-print(vault.list_services())
+vault = SecureVault("local.enc")
+if not vault.unlock(getpass("Master password: ")):
+    raise SystemExit("Unable to unlock or create vault")
+try:
+    print(vault.list_services())  # service names only
+finally:
+    vault.lock()
 ```
 
-### Password Generator
+New vaults require at least 15 characters; use a long independently generated
+master passphrase. Never put a real master password in code or terminal
+arguments. The existing add_password, get_password, list_services and
+delete_password methods require an unlocked vault.
 
-```python
-from password_generator import PasswordGenerator
+## Storage and compatibility
 
-gen = PasswordGenerator()
+- New files contain a version marker, a unique random 16-byte salt and a Fernet
+  token. PBKDF2-HMAC-SHA256 uses 600,000 iterations. Fernet authenticates
+  ciphertext using HMAC-SHA256 and encrypts with AES-128-CBC; it is not AES-256.
+- Existing ciphertext with its original 16-byte salt and 480,000 iterations
+  remains readable and writable in its original format. For a legacy vault,
+  keep its original salt, and supply legacy_salt_file if it is outside the
+  working directory. This version does not automatically migrate legacy data.
+- New vaults need only one encrypted file for backup. Legacy vaults require
+  both ciphertext and salt. Store backups separately, test recovery with
+  synthetic data, and never commit any vault files or credentials.
+- Failed authentication clears the session; data operations then fail closed.
+  Updates write encrypted bytes to a same-directory temporary file, flush them,
+  and replace the destination. New files use no-clobber hard-link creation;
+  unsupported filesystems fail closed. Use a private local directory.
+- Cooperating writers use an OS lock on a persistent sidecar file and compare
+  the encrypted snapshot before replacing it. Do not remove the lock sidecar
+  while the application is running. Use a single canonical path on a private
+  local filesystem; network shares, aliases and old clients are unsupported. Directory metadata durability after power loss and
+  secure memory erasure are not guaranteed. POSIX temporary files are private;
+  Windows access control depends on the destination directory.
 
-# Generate a secure password
-password = gen.generate(length=20)
-print(password)  # e.g., "K#9mP@xL2$vNq8Yw!Z"
+## Current limitations
 
-# Generate a passphrase
-phrase = gen.generate_passphrase(word_count=4)
-print(phrase)  # e.g., "apple-delta-sierra-echo"
+No cloud sync, recovery service, audited desktop interface or secure clipboard integration. A local terminal interface is available. A compromised device or
+Python process can read secrets while unlocked. Lost master passwords cannot
+be recovered here. The old 30-word passphrase fallback and composition score have been removed.
 
-# Check password strength
-result = gen.check_strength("MyP@ssw0rd!")
-print(result["strength"])  # "strong"
-```
+## Local terminal interface
 
-## 🔒 Security
+Run `python vault_cli.py /path/to/private/local.enc`. The app asks for a
+master password without echo and confirms new vault creation. Commands:
+list, add, view, generate, health, lock. Existing entries require explicit
+replacement confirmation; revealing passwords requires explicit confirmation.
+Terminal scrollback can retain revealed text. The health summary reports
+length and reuse counts only. No automatic lock yet; type lock or close the
+session whenever leaving the device.
 
-- Uses **PBKDF2** with 480,000 iterations for key derivation
-- **AES-256** encryption via the Fernet implementation
-- Passwords are **never stored in plain text**
-- Master password is **never saved** to disk
+## Password generation
 
-## 📁 Project Structure
+`PasswordGenerator().generate()` generates 24 random characters using Python
+secrets and supports selected character groups and exclusions. Use at least
+12 characters (24 recommended). The former strength score has changed to
+a length/repetition screening result, not a guessability estimate.
 
-```
-SecureVault/
-├── vault.py              # Core encryption module
-├── password_generator.py # Password generation utility
-├── requirements.txt      # Project dependencies
-├── LICENSE               # MIT License
-└── README.md             # Documentation
-```
+Passphrase generation now requires a trusted explicit list of 7776 or more
+distinct words; no weak fallback or automatic download. Obtain the original
+long list from [EFF](https://www.eff.org/dice) independently, then use
+`load_eff_wordlist(path)` and `generate_passphrase(words=words)` for six
+independent random draws. Structural validation does not authenticate the
+wordlist publisher. Six uniform draws from 7776 unique words provide about
+77.5 bits of generator entropy.
 
-## 🤝 Contributing
+See [SECURITY.md](SECURITY.md) for threat model and references.
 
-Contributions are welcome! Feel free to:
+## License
 
-1. Fork the repository
-2. Create a feature branch
-3. Submit a pull request
+MIT; see LICENSE.
 
-## 📄 License
+## Desktop preview (local only)
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Run `python desktop.py /path/to/private/local.enc` with Tk installed. The
+workspace includes search, masked credential editing, random generation,
+explicit replacement confirmation and local health counts. It locks after
+five minutes without keyboard or mouse button activity in the application.
+Revealed fields remask after five seconds. This is application inactivity,
+not an OS screen-lock detector. No clipboard integration, browser extension
+or packaged installer yet. Use synthetic data pending independent review.
 
-## 👤 Author
+### Install locally from source
 
-**Ruchir Ganatra** - [@Ranchiro](https://github.com/Ranchiro)
+In a dedicated Python virtual environment with Tk available, run
+`python -m pip install .` from the repository. Start the installed commands
+`securevault /path/to/private/local.enc` or
+`securevault-desktop /path/to/private/local.enc`.
+CI builds and smoke-tests a wheel; this is not a standalone EXE/MSI and is
+not published to PyPI. No vault data is packaged.
 
----
+The desktop encrypted-backup action supports standalone SV2 files and
+requires a new filename. It copies authenticated ciphertext without replacing
+existing files. To test recovery, open the backup as a separate vault using
+the same master password. Original legacy files still require manual paired
+ciphertext/salt backups. Do not back up into a public or synced folder.
 
-⭐ Star this repo if you find it useful!
+### Workspace refinement
+
+Clickable All / Review / Short / Reused indicators filter the same library.
+Review counts the union; short and reused can overlap. Search matches service
+and category; the category selector combines with the active health filter.
+Categories are encrypted with the rest of the entry; existing records without
+categories remain readable. Service names are fixed during edits; use New to
+create another entry. The locked screen has an opt-in, finite decorative
+animation; the unlocked workspace has no ambient motion. Ctrl+F focuses
+search and Ctrl+L locks. CI captures only synthetic screenshots.
+
+### Portable Windows preview
+
+CI builds an unsigned Windows folder bundle with PyInstaller and runs an
+isolated synthetic startup, unlock, save and lock smoke test. When the job
+passes, download the SecureVault-Windows-portable-unsigned artifact from the
+matching Actions run, extract the entire folder and open SecureVault.exe.
+The launcher asks whether to open an existing file or create a new file.
+This is a portable test build, not a signed installer or a production release.
+Do not bypass operating-system security warnings or use real credentials.
