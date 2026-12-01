@@ -208,3 +208,34 @@ class DesktopTests(unittest.TestCase):
                 self.assertIn("restored",app.status.get())
             finally:
                 app.close()
+
+    def test_explicit_create_and_open_modes_cannot_switch(self):
+        import tkinter as tk
+        from desktop import Desktop
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"existing.enc"
+            password="synthetic mode test passphrase"
+            original=SecureVault(path)
+            self.assertTrue(original.unlock(password))
+            original.lock()
+            raw=path.read_bytes()
+            root=tk.Tk()
+            app=Desktop(root,SecureVault(path),create_mode=True)
+            try:
+                app.master.set(password)
+                app.confirm.set(password)
+                app.unlock()
+                self.assertFalse(app.vault.is_unlocked)
+                self.assertEqual(path.read_bytes(),raw)
+            finally:
+                app.close()
+            root=tk.Tk()
+            missing=Path(tmp)/"missing.enc"
+            app=Desktop(root,SecureVault(missing),create_mode=False)
+            try:
+                app.master.set(password)
+                app.unlock()
+                self.assertFalse(app.vault.is_unlocked)
+                self.assertFalse(missing.exists())
+            finally:
+                app.close()

@@ -175,7 +175,7 @@ class Desktop:
         ttk.Label(form,text="Master password").pack(anchor="w")
         entry = ttk.Entry(form,textvariable=self.master,show="*",exportselection=False)
         entry.pack(fill="x",pady=(4,10))
-        self.creating = not self.vault.vault_file.exists() and not getattr(self,"opened_existing",False)
+        self.creating = not self.opened_existing
         if self.creating:
             ttk.Label(form,text="Confirm new password (15+ characters)").pack(anchor="w")
             confirmation = ttk.Entry(form,textvariable=self.confirm,show="*",exportselection=False)

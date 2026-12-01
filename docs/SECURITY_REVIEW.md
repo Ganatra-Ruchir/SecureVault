@@ -46,3 +46,9 @@ backup verification, new-file-only restore, and readback verification. Regressio
 coverage includes wrong key, corruption, missing input, existing destination,
 failed hardlink publication and locked desktop recovery. These are internal
 checks, not an independent cryptographic audit.
+
+CI now independently reads generated manifests within the same build job,
+rejects missing/extra files, duplicates and invalid relative paths, and hashes
+all bundle files. This is a build-integrity check, not an independent party's
+verification or a trusted signature. A malicious party replacing both files
+and their manifest remains outside this guarantee.

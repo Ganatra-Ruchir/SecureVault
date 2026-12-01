@@ -60,8 +60,9 @@ be recovered here. The old 30-word passphrase fallback and composition score hav
 ## Local terminal interface
 
 Run `python vault_cli.py /path/to/private/local.enc`. The app asks for a
-master password without echo and confirms new vault creation. Commands:
-list, add, view, generate, health, lock. Existing entries require explicit
+master password without echo. Pass `--create` to explicitly create a new vault;
+otherwise existing files only are opened. Commands:
+list, add, view, generate, health, rekey, lock. Existing entries require explicit
 replacement confirmation; revealing passwords requires explicit confirmation.
 Terminal scrollback can retain revealed text. The health summary reports
 length and reuse counts only. No automatic lock yet; type lock or close the
@@ -96,7 +97,7 @@ explicit replacement confirmation and local health counts. It locks after
 five minutes without keyboard or mouse button activity in the application.
 Revealed fields remask after five seconds. This is application inactivity,
 not an OS screen-lock detector. No clipboard integration, browser extension
-or packaged installer yet. Use synthetic data pending independent review.
+or signed installer yet. Use synthetic data pending independent review.
 
 ### Install locally from source
 
@@ -104,8 +105,8 @@ In a dedicated Python virtual environment with Tk available, run
 `python -m pip install .` from the repository. Start the installed commands
 `securevault /path/to/private/local.enc` or
 `securevault-desktop /path/to/private/local.enc`.
-CI builds and smoke-tests a wheel; this is not a standalone EXE/MSI and is
-not published to PyPI. No vault data is packaged.
+CI builds and smoke-tests a wheel and separately builds unsigned portable
+Windows previews. The wheel is not published to PyPI. No vault data is packaged.
 
 The desktop encrypted-backup action supports standalone SV2 files and
 requires a new filename. It copies authenticated ciphertext without replacing
@@ -164,8 +165,7 @@ were used for regression tests. See docs/SECURITY_REVIEW.md for limits.
 The locked desktop screen can verify a standalone SV2 backup or restore an
 authenticated encrypted copy to a new path. No existing file is replaced.
 CLI opens existing vaults by default; use `--create` for new vaults.
-Use `securevault backup.enc --verify-backup` or `securevault backup.enc
---restore-to recovered.enc` (password prompted privately). The result reports
+Use `securevault backup.enc --verify-backup` or `securevault backup.enc --restore-to recovered.enc` (password prompted privately). The result reports
 only the entry count and whether restoration completed. This checks encrypted
 content and readback, not freshness or protection from filesystem rollback.
 If a post-publication readback fails, inspect the destination before retrying;

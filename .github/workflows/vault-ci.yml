@@ -99,6 +99,10 @@ jobs:
               "$hash  $($_.FullName.Substring((Resolve-Path $dir).Path.Length+1))"
             } | Set-Content (Join-Path $dir "SHA256SUMS.txt")
           }
+      - name: Verify complete Windows bundle inventories
+        run: |
+          python release_verify.py dist/SecureVault
+          python release_verify.py dist/SecureVaultX
       - uses: actions/upload-artifact@v4
         with:
           name: SecureVaultX-Windows-portable-unsigned
