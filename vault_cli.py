@@ -16,16 +16,16 @@ def secret(prompt):
         return getpass.getpass(prompt)
 
 
-def run(vault, read=input, hidden=secret, write=print):
+def run(vault, read=input, hidden=secret, write=print, *, create_mode=None):
     try:
         if not vault.is_unlocked:
             master = hidden("Master password: ")
-            creating = not vault.vault_file.exists()
+            creating = not vault.vault_file.exists() if create_mode is None else create_mode
             if creating:
                 if master != hidden("Confirm new master password: "):
                     write("Passwords do not match.")
                     return 1
-            success = vault.unlock(master, create=creating)
+            success = vault.unlock(master, create=creating, create_only=creating)
             del master
             if not success:
                 write("Unable to open vault. Check password, file and permissions.")
@@ -98,8 +98,22 @@ def main():
     parser = argparse.ArgumentParser(description="Experimental local SecureVault")
     parser.add_argument("vault_file", type=Path, help="Encrypted file in a private local directory")
     parser.add_argument("--legacy-salt", type=Path, default=Path("vault.salt"))
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--create",action="store_true",help="Create only; refuse an existing file")
+    mode.add_argument("--verify-backup",action="store_true",help="Authenticate standalone SV2 backup without opening a session")
+    mode.add_argument("--restore-to",type=Path,help="Authenticate backup and restore to new encrypted file only")
     args = parser.parse_args()
-    return run(SecureVault(args.vault_file, args.legacy_salt))
+    if args.verify_backup or args.restore_to is not None:
+        try:
+            result=SecureVault.verify_backup(args.vault_file,secret("Backup master password: "),args.restore_to)
+            print(f"Authenticated backup: {result['entry_count']} entries. Freshness not verified.")
+            if result["restored"]:
+                print("Restored separate encrypted copy.")
+            return 0
+        except (OSError,ValueError,RuntimeError,TypeError,EOFError,KeyboardInterrupt,getpass.GetPassWarning):
+            print("Backup operation not verified. Check any new file before use.")
+            return 1
+    return run(SecureVault(args.vault_file, args.legacy_salt),create_mode=args.create)
 
 
 if __name__ == "__main__":

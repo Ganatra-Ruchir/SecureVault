@@ -40,3 +40,15 @@ Remaining threats: hostile filesystem races, hardlink aliases, unsupported
 network filesystems, memory scraping, power-loss durability of directory
 entries, independent cryptographic assessment. One instance is not a
 thread-safe shared object. Do not claim independent review.
+
+Recovery iteration: explicit create-only versus open-only launch, authenticated
+backup verification, new-file-only restore, and readback verification. Regression
+coverage includes wrong key, corruption, missing input, existing destination,
+failed hardlink publication and locked desktop recovery. These are internal
+checks, not an independent cryptographic audit.
+
+CI now independently reads generated manifests within the same build job,
+rejects missing/extra files, duplicates and invalid relative paths, and hashes
+all bundle files. This is a build-integrity check, not an independent party's
+verification or a trusted signature. A malicious party replacing both files
+and their manifest remains outside this guarantee.

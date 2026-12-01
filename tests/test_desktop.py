@@ -184,3 +184,58 @@ class DesktopTests(unittest.TestCase):
                 self.assertFalse(vault.vault_file.exists())
             finally:
                 app.close()
+
+    def test_locked_backup_recovery_workflow(self):
+        import tkinter as tk
+        from desktop import Desktop
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            path=Path(tmp)/"original.enc"
+            password="synthetic backup master phrase"
+            vault=SecureVault(path)
+            self.assertTrue(vault.unlock(password))
+            vault.add_password("example.invalid","demo","synthetic")
+            vault.lock()
+            before=path.read_bytes()
+            app=Desktop(root,vault,create_mode=False)
+            target=Path(tmp)/"recovered.enc"
+            try:
+                with patch("desktop.filedialog.askopenfilename",return_value=str(path)), patch("desktop.simpledialog.askstring",return_value=password), patch("desktop.messagebox.askyesno",return_value=True), patch("desktop.filedialog.asksaveasfilename",return_value=str(target)):
+                    app.recover_backup()
+                self.assertFalse(vault.is_unlocked)
+                self.assertEqual(path.read_bytes(),before)
+                self.assertEqual(target.read_bytes(),before)
+                self.assertIn("restored",app.status.get())
+            finally:
+                app.close()
+
+    def test_explicit_create_and_open_modes_cannot_switch(self):
+        import tkinter as tk
+        from desktop import Desktop
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"existing.enc"
+            password="synthetic mode test passphrase"
+            original=SecureVault(path)
+            self.assertTrue(original.unlock(password))
+            original.lock()
+            raw=path.read_bytes()
+            root=tk.Tk()
+            app=Desktop(root,SecureVault(path),create_mode=True)
+            try:
+                app.master.set(password)
+                app.confirm.set(password)
+                app.unlock()
+                self.assertFalse(app.vault.is_unlocked)
+                self.assertEqual(path.read_bytes(),raw)
+            finally:
+                app.close()
+            root=tk.Tk()
+            missing=Path(tmp)/"missing.enc"
+            app=Desktop(root,SecureVault(missing),create_mode=False)
+            try:
+                app.master.set(password)
+                app.unlock()
+                self.assertFalse(app.vault.is_unlocked)
+                self.assertFalse(missing.exists())
+            finally:
+                app.close()
