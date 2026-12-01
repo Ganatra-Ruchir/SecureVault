@@ -52,11 +52,34 @@ delete_password methods require an unlocked vault.
 ## Current limitations
 
 No cloud sync, recovery service, audited desktop interface, process lock,
-automatic locking or secure clipboard integration. A compromised device or
+automatic locking or secure clipboard integration. A local terminal interface is available. A compromised device or
 Python process can read secrets while unlocked. Lost master passwords cannot
-be recovered here. The legacy password generator's 30-word list is too small
-for a secure default four-word master passphrase; do not use it for that
-purpose. Its composition-based strength score is not a guessability estimate.
+be recovered here. The old 30-word passphrase fallback and composition score have been removed.
+
+## Local terminal interface
+
+Run `python vault_cli.py /path/to/private/local.enc`. The app asks for a
+master password without echo and confirms new vault creation. Commands:
+list, add, view, generate, health, lock. Existing entries require explicit
+replacement confirmation; revealing passwords requires explicit confirmation.
+Terminal scrollback can retain revealed text. The health summary reports
+length and reuse counts only. No automatic lock yet; type lock or close the
+session whenever leaving the device.
+
+## Password generation
+
+`PasswordGenerator().generate()` generates 24 random characters using Python
+secrets and supports selected character groups and exclusions. Use at least
+12 characters (24 recommended). The former strength score has changed to
+a length/repetition screening result, not a guessability estimate.
+
+Passphrase generation now requires a trusted explicit list of 7776 or more
+distinct words; no weak fallback or automatic download. Obtain the original
+long list from [EFF](https://www.eff.org/dice) independently, then use
+`load_eff_wordlist(path)` and `generate_passphrase(words=words)` for six
+independent random draws. Structural validation does not authenticate the
+wordlist publisher. Six uniform draws from 7776 unique words provide about
+77.5 bits of generator entropy.
 
 See [SECURITY.md](SECURITY.md) for threat model and references.
 
