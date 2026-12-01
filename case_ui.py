@@ -12,19 +12,21 @@ class CaseControls:
     def build_case_tabs(self, shell):
         self.model=empty_case()
         self.case_status=tk.StringVar(value="Case is in memory; save an encrypted snapshot to retain it.")
-        actions=ttk.Frame(shell)
-        # Insert before the notebook, not below expanding content.
-        actions.pack(before=self.tabs,fill="x",pady=(0,6))
-        for label,command in (("Open encrypted case",self.open_archive),("Save encrypted case",self.save_archive),
+        self.case_menu=ttk.Menubutton(self.actions,text="Snapshot / export")
+        menu=tk.Menu(self.case_menu,tearoff=False)
+        for label,command in (("Open encrypted snapshot",self.open_archive),("Save encrypted snapshot",self.save_archive),
                               ("Export aggregate report",self.export_summary)):
-            ttk.Button(actions,text=label,command=command).pack(side="left",padx=(0,6))
-        ttk.Label(shell,textvariable=self.case_status,wraplength=720,style="Muted.TLabel").pack(before=self.tabs,fill="x",pady=(0,6))
+            menu.add_command(label=label,command=command)
+        self.case_menu.configure(menu=menu)
+        self.case_menu.pack(side="left",padx=(0,5))
+        self.case_status_label=ttk.Label(shell,textvariable=self.case_status,wraplength=730,style="Muted.TLabel")
+        self.case_status_label.pack(before=self.tabs,fill="x",pady=(0,4))
         self.network_page=ttk.Frame(self.tabs,padding=10)
         self.recovery_page=ttk.Frame(self.tabs,padding=10)
         self.report_page=ttk.Frame(self.tabs,padding=10)
-        self.tabs.add(self.network_page,text="Volume analysis")
-        self.tabs.add(self.recovery_page,text="Recovery model")
-        self.tabs.add(self.report_page,text="Analyst brief")
+        self.tabs.add(self.network_page,text="Volume")
+        self.tabs.add(self.recovery_page,text="Recovery")
+        self.tabs.add(self.report_page,text="Brief")
         ttk.Button(self.network_page,text="Import flow summaries",command=self.load_flows).pack(anchor="w")
         self.network_text=tk.StringVar()
         ttk.Label(self.network_page,textvariable=self.network_text,wraplength=700,justify="left").pack(fill="x",pady=8)
@@ -127,8 +129,11 @@ class CaseControls:
             return
         try:
             value=validate(read_json(path))
+            if self.model[key] != empty_case()[key] and not messagebox.askyesno("Replace component?","Replace this working component? Captured revisions remain unchanged.",parent=self.root):
+                return
             self.model=normalize_case({**self.model,key:value})
             self.update_case_views()
+            self.casebook.refresh()
             self.case_status.set("Imported a case component; save a new snapshot to retain changes.")
         except (OSError,ValueError,TypeError):
             messagebox.showerror("Import failed","Check the documented schema and size limits.",parent=self.root)

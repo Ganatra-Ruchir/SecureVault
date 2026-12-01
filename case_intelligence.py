@@ -48,14 +48,14 @@ def normalize_flows(rows):
 
 
 def analyze_flows(rows):
-    """Robust within-device/protocol baseline; review hints, never a verdict."""
+    """Robust within-device/protocol/source baseline; review hints, never a verdict."""
     rows = normalize_flows(rows)
     groups = defaultdict(list)
     protocol_bytes = Counter()
     findings = []
     insufficient = 0
     for row in rows:
-        groups[(row["device"],row["protocol"])].append(row)
+        groups[(row["device"],row["protocol"],row["source"])].append(row)
         protocol_bytes[row["protocol"]] += row["bytes"]
     for key, group in sorted(groups.items()):
         # At least 10 strictly preceding samples; compare only with prior data.

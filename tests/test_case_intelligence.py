@@ -90,3 +90,8 @@ class CaseTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 export_report(target,empty_case())
             self.assertEqual(target.read_bytes(),raw)
+
+    def test_flow_review_does_not_mix_sources(self):
+        rows=synthetic_flows()
+        rows[11]["source"]="separate-source"
+        self.assertFalse(analyze_flows(rows)["review"])

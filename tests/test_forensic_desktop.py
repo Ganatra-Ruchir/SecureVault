@@ -118,3 +118,51 @@ class WorkbenchTests(unittest.TestCase):
                 ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-compact.png")
             finally:
                 root.destroy()
+
+    def test_casebook_working_copy_history_and_compact(self):
+        import tkinter as tk
+        from forensic_desktop import Workbench
+        from PIL import ImageGrab
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            try:
+                app=Workbench(root)
+                root.update()
+                app.demo()
+                app.casebook.capture()
+                self.assertEqual(len(app.casebook.book["revisions"]),1)
+                app.show_events(app.model["events"][:-1],"Synthetic revision")
+                app.casebook.compare()
+                self.assertIn("−1",app.casebook.details.get("1.0","end"))
+                app.casebook.capture()
+                self.assertEqual(len(app.casebook.book["revisions"]),2)
+                app.casebook.tree.selection_set("1")
+                with patch("casebook_view.messagebox.askyesno",return_value=True):
+                    app.casebook.restore()
+                self.assertEqual(len(app.model["events"]),6)
+                self.assertEqual(len(app.casebook.book["revisions"]),2)
+                app.tabs.select(app.casebook.frame)
+                root.geometry("820x620")
+                root.update()
+                self.assertTrue(app.casebook.capture_button.winfo_ismapped())
+                self.assertTrue(app.casebook.tree.bbox("1"))
+                self.assertTrue(app.casebook.tree.bbox("2"))
+                self.assertGreaterEqual(app.casebook.details.winfo_height(),90)
+                self.assertGreaterEqual(app.casebook.capture_button.winfo_width(),app.casebook.capture_button.winfo_reqwidth())
+                self.assertGreaterEqual(app.casebook.footer.winfo_height(),app.casebook.footer.winfo_reqheight())
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-casebook-compact.png")
+                path=Path(tmp)/"synthetic.svxb"
+                password="synthetic independent book phrase"
+                with patch("casebook_view.messagebox.askyesno",return_value=True), patch("casebook_view.filedialog.asksaveasfilename",return_value=str(path)), patch("casebook_view.simpledialog.askstring",side_effect=[password,password]):
+                    app.casebook.save()
+                app.clear()
+                self.assertEqual(len(app.casebook.book["revisions"]),0)
+                with patch("casebook_view.filedialog.askopenfilename",return_value=str(path)), patch("casebook_view.simpledialog.askstring",return_value=password):
+                    app.casebook.open()
+                self.assertEqual(len(app.casebook.book["revisions"]),2)
+                self.assertEqual(len(app.model["events"]),5)
+            finally:
+                root.destroy()
