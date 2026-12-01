@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog, simpledialog
 from tkinter import font as tkfont
 
 from password_generator import PasswordGenerator
@@ -174,7 +174,8 @@ class Desktop:
         ttk.Label(form,text="Master password").pack(anchor="w")
         entry = ttk.Entry(form,textvariable=self.master,show="*",exportselection=False)
         entry.pack(fill="x",pady=(4,10))
-        if not self.vault.vault_file.exists():
+        self.creating = not self.vault.vault_file.exists() and not getattr(self,"opened_existing",False)
+        if self.creating:
             ttk.Label(form,text="Confirm new password (15+ characters)").pack(anchor="w")
             confirmation = ttk.Entry(form,textvariable=self.confirm,show="*",exportselection=False)
             confirmation.pack(fill="x",pady=(4,10))
@@ -193,12 +194,13 @@ class Desktop:
         master, confirmation = self.master.get(),self.confirm.get()
         self.master.set("")
         self.confirm.set("")
-        if not self.vault.vault_file.exists() and master != confirmation:
+        if self.creating and master != confirmation:
             self.status.set("Passwords do not match.")
             return
-        if not self.vault.unlock(master):
+        if not self.vault.unlock(master,create=self.creating):
             self.status.set("Unable to open vault. Check password, file and permissions.")
             return
+        self.opened_existing = True
         self.last_activity = self.clock()
         self.workspace()
 
@@ -213,7 +215,8 @@ class Desktop:
         self.session_text = tk.StringVar(value="Auto-lock enabled")
         ttk.Label(header,textvariable=self.session_text,style="BrandMuted.TLabel").pack(side="left",padx=14)
         ttk.Button(header,text="Lock · Ctrl+L",style="Brand.TButton",command=self.lock_screen).pack(side="right")
-        ttk.Button(header,text="Encrypted backup",style="Brand.TButton",command=self.backup).pack(side="right",padx=8)
+        ttk.Button(header,text="Backup",style="Brand.TButton",command=self.backup).pack(side="right",padx=4)
+        ttk.Button(header,text="Rekey",style="Brand.TButton",command=self.rekey).pack(side="right",padx=4)
         titlebar=ttk.Frame(shell)
         titlebar.pack(fill="x",pady=(10,6))
         ttk.Label(titlebar,text="Credential library",style="Title.TLabel").pack(side="left")
@@ -431,6 +434,37 @@ class Desktop:
         self.refresh()
         self.new_entry()
         self.status.set("Entry saved.")
+
+    def rekey(self):
+        if not self.ready():
+            return
+        self.mask()
+        if not messagebox.askyesno("Change master password?", "Use a separate encrypted backup before rotation. Older backups retain their old password. Any unsaved editor changes will be cleared. Continue?",parent=self.root):
+            return
+        current=simpledialog.askstring("Reauthenticate","Current master password",show="*",parent=self.root)
+        if current is None or not self.ready():
+            return
+        new=simpledialog.askstring("New master password","New password (15–1024 characters)",show="*",parent=self.root)
+        if new is None or not self.ready():
+            return
+        confirm=simpledialog.askstring("Confirm","Repeat new master password",show="*",parent=self.root)
+        if confirm is None or not self.ready():
+            return
+        if new!=confirm:
+            self.status.set("Passwords do not match; nothing changed.")
+            return
+        try:
+            self.vault.change_master_password(current,new)
+        except (OSError,ValueError,RuntimeError,PermissionError,TypeError):
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            else:
+                self.status.set("Password not changed. Check passphrase and storage.")
+            return
+        finally:
+            del current,new,confirm
+        self.lock_screen()
+        self.status.set("Password changed. Open with the new password and create a new backup.")
 
     def backup(self):
         if not self.ready():

@@ -20,16 +20,17 @@ def run(vault, read=input, hidden=secret, write=print):
     try:
         if not vault.is_unlocked:
             master = hidden("Master password: ")
-            if not vault.vault_file.exists():
+            creating = not vault.vault_file.exists()
+            if creating:
                 if master != hidden("Confirm new master password: "):
                     write("Passwords do not match.")
                     return 1
-            success = vault.unlock(master)
+            success = vault.unlock(master, create=creating)
             del master
             if not success:
                 write("Unable to open vault. Check password, file and permissions.")
                 return 1
-        write("Local vault | list, add, view, generate, health, lock")
+        write("Local vault | list, add, view, generate, health, rekey, lock")
         while True:
             try:
                 command = read("vault> ").strip().lower()
@@ -60,6 +61,18 @@ def run(vault, read=input, hidden=secret, write=print):
                 elif command == "generate":
                     if read("Display generated password in terminal scrollback? [y/N] ").strip().lower() == "y":
                         write(PasswordGenerator().generate())
+                elif command == "rekey":
+                    if read("Change master password? Older backups retain their old password. [y/N] ").strip().lower() != "y":
+                        continue
+                    current = hidden("Current master password: ")
+                    new = hidden("New master password: ")
+                    confirm = hidden("Confirm new master password: ")
+                    if new != confirm:
+                        write("Passwords do not match.")
+                    else:
+                        vault.change_master_password(current, new)
+                        write("Master password changed. Create a new encrypted backup.")
+                    del current, new, confirm
                 elif command == "health":
                     services = vault.list_services()
                     passwords = [vault.get_password(s)["password"] for s in services]
@@ -69,7 +82,7 @@ def run(vault, read=input, hidden=secret, write=print):
                     write("Local indicators only; not a breach or strength audit.")
                     del passwords
                 else:
-                    write("Commands: list, add, view, generate, health, lock")
+                    write("Commands: list, add, view, generate, health, rekey, lock")
             except (ValueError, OSError, PermissionError, RuntimeError):
                 write("Operation failed. Vault data was not intentionally discarded.")
                 if not vault.is_unlocked:

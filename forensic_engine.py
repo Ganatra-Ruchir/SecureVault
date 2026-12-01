@@ -30,7 +30,9 @@ SIGNATURES = ((b"%PDF-", "PDF", {".pdf"}),
               (b"GIF87a", "GIF", {".gif"}), (b"GIF89a", "GIF", {".gif"}),
               (b"SQLite format 3\x00", "SQLite", {".db",".sqlite",".sqlite3"}),
               (b"RIFF", "RIFF candidate", {".wav",".avi",".webp"}),
-              (b"\x1f\x8b", "GZIP", {".gz",".tgz"}))
+              (b"\x1f\x8b", "GZIP", {".gz",".tgz"}),
+              (b"BM", "BMP candidate", {".bmp",".dib"}),
+              (b"II*\x00", "TIFF", {".tif",".tiff"}), (b"MM\x00*", "TIFF", {".tif",".tiff"}))
 
 
 def _read_regular(path, limit):
@@ -51,10 +53,14 @@ def _read_regular(path, limit):
     return data
 
 
-def entropy(data):
-    if not data:
+def _entropy_counts(counts, size):
+    if not size:
         return 0.0
-    return -sum((n/len(data))*math.log2(n/len(data)) for n in Counter(data).values())
+    return -sum((n/size)*math.log2(n/size) for n in counts.values() if n)
+
+
+def entropy(data):
+    return _entropy_counts(Counter(data),len(data))
 
 
 def analyze_file(path):
@@ -62,15 +68,23 @@ def analyze_file(path):
     data = _read_regular(path,MAX_FILE)
     suffix = Path(path).suffix.casefold()
     detected, allowed = next(((label,exts) for prefix,label,exts in SIGNATURES if data.startswith(prefix)),("Unknown",set()))
-    blocks = [{"offset":i,"length":len(data[i:i+BLOCK]),"entropy":round(entropy(data[i:i+BLOCK]),4)}
-              for i in range(0,len(data),BLOCK)]
+    # Derive both global and block entropy in one histogram pass.
+    blocks=[]
+    global_counts=Counter()
+    for offset in range(0,len(data),BLOCK):
+        block=data[offset:offset+BLOCK]
+        counts=Counter(block)
+        global_counts.update(counts)
+        blocks.append({"offset":offset,"length":len(block),
+                       "entropy":round(_entropy_counts(counts,len(block)),4)})
+    global_entropy=_entropy_counts(global_counts,len(data))
     flags=[]
     if allowed and suffix not in allowed:
         flags.append("Extension differs from recognized signature")
-    if len(data)>=1024 and entropy(data)>=7.7:
+    if len(data)>=1024 and global_entropy>=7.7:
         flags.append("High byte diversity; compression or encryption may explain it")
     return {"sha256":hashlib.sha256(data).hexdigest(),"size":len(data),
-            "signature":detected,"entropy":round(entropy(data),4),
+            "signature":detected,"entropy":round(global_entropy,4),
             "blocks":blocks,"indicators":flags,"structure":inspect_structure(data),
             "limitation":"Signature and entropy are structural observations, not proof of malware."}
 
@@ -143,7 +157,8 @@ def correlate(events):
         key=(event["actor"],event["asset"])
         edges[key].append(event["id"])
         timestamp=_timestamp(event["timestamp"])
-        history=failures[key]
+        # Never combine authentication counts across unverified source labels.
+        history=failures[(*key,event["source"])]
         history[:]=[(t,i) for t,i in history if (timestamp-t).total_seconds()<=300]
         if event["kind"]=="login_failure":
             history.append((timestamp,event["id"]))
@@ -152,7 +167,7 @@ def correlate(events):
             if len(earlier)>=3:
                 findings.append({"rule":"Repeated failures followed by success",
                                  "level":"review","event_ids":[i for _,i in earlier]+[event["id"]],
-                                 "explanation":"At least three reported failures in five minutes before a reported success for the same labels. Could be ordinary retries; verify source logs."})
+                                 "explanation":"At least three reported failures in five minutes before a reported success for the same actor, asset and source labels. Could be ordinary retries; verify source logs."})
             history.clear()
     return {"timeline":timeline,
             "nodes":sorted([{"id":"actor:"+a,"label":a,"type":"actor"} for a in {k[0] for k in edges}]+

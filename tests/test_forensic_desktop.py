@@ -18,6 +18,7 @@ class WorkbenchTests(unittest.TestCase):
                 root.update()
                 self.assertEqual(len(app.table.get_children()),6)
                 self.assertEqual(len(app.case["findings"]),1)
+                self.assertEqual([v.get() for v in app.graph_metrics],["2","2","2"])
                 self.assertGreater(len(app.graph.find_all()),2)
                 app.review_picker.current(1)
                 app.show_selection()
@@ -27,6 +28,15 @@ class WorkbenchTests(unittest.TestCase):
                 app.review_picker.current(0)
                 app.show_selection()
                 self.assertEqual(len(app.table.get_children()),6)
+                app.query.set("file_changed")
+                self.assertEqual(len(app.table.get_children()),1)
+                app.query.set("does-not-match")
+                self.assertEqual(len(app.table.get_children()),0)
+                app.query.set("")
+                self.assertEqual(len(app.table.get_children()),6)
+                app.node_choice.set("actor:demo-reviewer")
+                app.open_node_choice()
+                self.assertEqual(len(app.table.get_children()),1)
                 path=Path(tmp)/"sample.bin"
                 path.write_bytes(bytes(range(256))*8)
                 with patch("forensic_desktop.filedialog.askopenfilename",return_value=str(path)):
@@ -39,6 +49,7 @@ class WorkbenchTests(unittest.TestCase):
                 app.clear()
                 self.assertIsNone(app.case)
                 self.assertIsNone(app.binary)
+                self.assertEqual([v.get() for v in app.graph_metrics],["0","0","0"])
                 self.assertEqual(len(app.table.get_children()),0)
             finally:
                 root.destroy()
@@ -102,7 +113,7 @@ class WorkbenchTests(unittest.TestCase):
                 app.tabs.select(app.graph_page)
                 root.update()
                 self.assertGreaterEqual(app.graph_footer.winfo_height(),app.graph_footer.winfo_reqheight())
-                self.assertGreater(app.graph.winfo_height(),120)
+                self.assertGreater(app.graph.winfo_height(),100)
                 x,y=root.winfo_rootx(),root.winfo_rooty()
                 ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-compact.png")
             finally:

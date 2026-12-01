@@ -72,4 +72,32 @@ def inspect_structure(data):
                 "zip64_or_spanned_not_validated":True}
     if data.startswith(b"\x1f\x8b"):
         return {"format":"GZIP","header_complete":n>=10,"compression_method":data[2] if n>=10 else None}
+    if data.startswith(b"BM"):
+        if n<26:
+            return {"format":"BMP","header_complete":False}
+        declared=int.from_bytes(data[2:6],"little")
+        offset=int.from_bytes(data[10:14],"little")
+        dib=int.from_bytes(data[14:18],"little")
+        return {"format":"BMP","header_complete":True,"declared_size_matches":declared==n,
+                "dib_header_size":dib,"pixel_offset_in_bounds":14<=offset<=n,
+                "dib_fits":dib>=12 and 14+dib<=n}
+    if data.startswith((b"II*\x00",b"MM\x00*")):
+        if n<8:
+            return {"format":"TIFF","header_complete":False}
+        order="little" if data[:2]==b"II" else "big"
+        offset=int.from_bytes(data[4:8],order)
+        return {"format":"TIFF","header_complete":True,"byte_order":order,
+                "first_directory_in_bounds":8<=offset<=n-2}
+    if n>=12 and data[:4]==b"RIFF" and data[8:12]==b"WEBP":
+        declared=int.from_bytes(data[4:8],"little")+8
+        pos=12;count=0
+        while pos+8<=n and count<4096:
+            size=int.from_bytes(data[pos+4:pos+8],"little")
+            end=pos+8+size+(size%2)
+            if end>n:
+                break
+            count+=1
+            pos=end
+        return {"format":"WEBP","declared_size_matches":declared==n,
+                "chunks_checked":count,"unparsed_bytes":n-pos}
     return {"format":"Unknown","note":"No supported structural header; no decoding attempted."}

@@ -96,3 +96,19 @@ extraction. Raw input remains subject to the existing 8 MiB limit.
 
 ML research tab compares externally sourced aggregate-series research
 metrics. See MODEL_RESEARCH.md; not an operational security model.
+
+## Research-hardening iteration
+
+Timeline text filtering composes with evidence selection and displays a
+visible result count. The graph node selector reaches all nodes by keyboard,
+not just the canvas slice. Event replacement asks for confirmation.
+Authentication review counts are separated by declared source labels.
+BMP/TIFF/WEBP metadata checks remain bounded and never decode pixels.
+Performance checks use synthetic inputs at current supported limits
+(8 MiB file, 2,000 events, 2,000 flow summaries) and report time and Python
+allocation peak, not production scalability. See CPU_RESEARCH.md for the
+separate trained-model research; operational scores are not enabled.
+
+The binary inspector now computes block and global entropy using a single
+histogram pass. The capacity check separates uninstrumented elapsed time
+from traced allocation measurement; timing with tracing is not UI latency.

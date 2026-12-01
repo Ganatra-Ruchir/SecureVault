@@ -66,9 +66,27 @@ class Workbench(CaseControls):
         self.tabs.add(self.timeline_page,text="Timeline")
         self.tabs.add(self.binary_page,text="Binary")
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
+        metricrow=ttk.Frame(self.graph_page)
+        metricrow.pack(fill="x",pady=(0,7))
+        self.graph_metrics=[]
+        for i,label in enumerate(("ACTORS","ASSETS","RELATIONSHIPS")):
+            metricrow.columnconfigure(i,weight=1,uniform="graphmetric")
+            cell=ttk.Frame(metricrow,style="Brand.TFrame",padding=(10,5))
+            cell.grid(row=0,column=i,sticky="nsew",padx=(0,5 if i<2 else 0))
+            value=tk.StringVar(value="0")
+            ttk.Label(cell,textvariable=value,style="Brand.TLabel",font=("TkDefaultFont",16,"bold")).pack(anchor="w")
+            ttk.Label(cell,text=label,style="Brand.TLabel",font=("TkDefaultFont",9)).pack(anchor="w")
+            self.graph_metrics.append(value)
         self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
         self.graph_footer=ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690)
         self.graph_footer.pack(fill="x",side="bottom",pady=(6,0))
+        nav=ttk.Frame(self.graph_page)
+        nav.pack(fill="x",pady=(0,5))
+        self.node_choice=tk.StringVar(value="")
+        self.node_picker=ttk.Combobox(nav,textvariable=self.node_choice,state="readonly",width=35)
+        self.node_picker.pack(side="left",fill="x",expand=True)
+        self.node_picker.bind("<<ComboboxSelected>>",lambda _:self.open_node_choice())
+        ttk.Button(nav,text="Inspect selected node",command=self.open_node_choice).pack(side="right",padx=(6,0))
         self.graph.pack(fill="both",expand=True)
         self.graph.bind("<Configure>",lambda _:self.draw())
         self.finding=tk.StringVar()
@@ -77,6 +95,17 @@ class Workbench(CaseControls):
         self.review_picker=ttk.Combobox(self.timeline_page,textvariable=self.review,state="readonly")
         self.review_picker.pack(fill="x",pady=(0,6))
         self.review_picker.bind("<<ComboboxSelected>>",lambda _:self.show_selection())
+        tools=ttk.Frame(self.timeline_page)
+        tools.pack(fill="x",pady=(0,6))
+        ttk.Label(tools,text="Filter observations").pack(side="left",padx=(0,6))
+        self.query=tk.StringVar()
+        self.query_entry=ttk.Entry(tools,textvariable=self.query,exportselection=False)
+        self.query_entry.pack(side="left",fill="x",expand=True)
+        self.query.trace_add("write",lambda *_:self.render_timeline())
+        ttk.Button(tools,text="Reset",command=lambda:self.query.set("")).pack(side="left",padx=5)
+        self.timeline_count=tk.StringVar(value="0 observations")
+        self.count_label=ttk.Label(self.timeline_page,textvariable=self.timeline_count,style="Muted.TLabel")
+        self.count_label.pack(side="bottom",fill="x",pady=(5,0))
         self.table=ttk.Treeview(self.timeline_page,columns=("id","time","kind","actor","asset","source"),show="headings")
         for key,width in (("id",80),("time",180),("kind",125),("actor",100),("asset",100),("source",85)):
             self.table.heading(key,text=key.title())
@@ -84,6 +113,9 @@ class Workbench(CaseControls):
         bar=ttk.Scrollbar(self.timeline_page,command=self.table.yview)
         self.table.configure(yscrollcommand=bar.set)
         bar.pack(side="right",fill="y")
+        horizontal=ttk.Scrollbar(self.timeline_page,orient="horizontal",command=self.table.xview)
+        self.table.configure(xscrollcommand=horizontal.set)
+        horizontal.pack(side="bottom",fill="x")
         self.table.pack(fill="both",expand=True)
         self.binary_text=tk.StringVar()
         ttk.Label(self.binary_page,textvariable=self.binary_text,wraplength=700,justify="left").pack(anchor="w",fill="x")
@@ -92,6 +124,7 @@ class Workbench(CaseControls):
         self.chart.bind("<Configure>",lambda _:self.draw_binary())
         self.case=None
         self.binary=None
+        self.timeline_scope=[]
         self.build_case_tabs(shell)
         self.research=ResearchView(self.tabs)
         self.tabs.add(self.research.frame,text="ML research")
@@ -100,7 +133,13 @@ class Workbench(CaseControls):
     def clear(self):
         self.case=None
         self.binary=None
-        self.table.delete(*self.table.get_children())
+        self.timeline_scope=[]
+        self.query.set("")
+        self.render_timeline()
+        self.node_picker.configure(values=())
+        self.node_choice.set("")
+        for value in self.graph_metrics:
+            value.set("0")
         self.review_picker.configure(values=("All observations",))
         self.review.set("All observations")
         self.graph_note.set("Select a node to inspect its reported observations.")
@@ -129,6 +168,8 @@ class Workbench(CaseControls):
             return
         try:
             events=import_events(path)
+            if self.model["events"] and not messagebox.askyesno("Replace observations?","Replace current event rows? Other case components remain.",parent=self.root):
+                return
             self.show_events(events,"Imported observations")
         except (OSError,ValueError,TypeError):
             messagebox.showerror("Unable to import","Check the documented schema, size limit and pseudonymous labels.",parent=self.root)
@@ -139,6 +180,12 @@ class Workbench(CaseControls):
         self.model["events"]=c["timeline"]
         self.update_case_views()
         self.summary.set(f"{label}    |    {len(c['timeline'])} observations    |    {len(c['edges'])} relationships    |    {len(c['findings'])} review hypotheses")
+        counts=(sum(n["type"]=="actor" for n in c["nodes"]),sum(n["type"]=="asset" for n in c["nodes"]),len(c["edges"]))
+        for value,count in zip(self.graph_metrics,counts):
+            value.set(f"{count:,}")
+        self.node_picker.configure(values=[n["id"] for n in c["nodes"]])
+        self.node_choice.set("")
+        self.query.set("")
         choices=["All observations"]+[f"Review {i+1} · {f['rule']}" for i,f in enumerate(c["findings"])]
         self.review_picker.configure(values=choices)
         self.review.set("All observations")
@@ -146,9 +193,24 @@ class Workbench(CaseControls):
         self.draw()
 
     def populate_timeline(self,events):
+        self.timeline_scope=list(events)
+        self.render_timeline()
+
+    def render_timeline(self):
+        if not hasattr(self,"table") or not hasattr(self,"timeline_scope"):
+            return
         self.table.delete(*self.table.get_children())
-        for event in events:
+        q=self.query.get().strip().casefold()
+        visible=[e for e in self.timeline_scope if not q or any(q in v.casefold() for v in e.values())]
+        for event in visible:
             self.table.insert("","end",values=tuple(event[k] for k in ("id","timestamp","kind","actor","asset","source")))
+        self.timeline_count.set(f"{len(visible):,} of {len(self.timeline_scope):,} observations in current selection")
+
+    def open_node_choice(self):
+        if self.case:
+            node=next((n for n in self.case["nodes"] if n["id"]==self.node_choice.get()),None)
+            if node:
+                self.inspect_node(node)
 
     def show_selection(self):
         if not self.case:
@@ -170,6 +232,7 @@ class Workbench(CaseControls):
         events=[e for e in self.case["timeline"] if e[node["type"]]==node["label"]]
         self.graph_note.set(f"{node['type'].title()}: {node['label']} — {len(events)} reported observations")
         self.review.set("All observations")
+        self.query.set("")
         self.populate_timeline(events)
         self.finding.set(f"Node selection: {node['label']} ({node['type']}). "+self.case["limitation"])
         self.tabs.select(self.timeline_page)

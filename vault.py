@@ -5,6 +5,7 @@ import errno
 import json
 import os
 import tempfile
+import stat
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,11 +28,36 @@ def _now():
 def _read(path, limit=MAX_BYTES):
     if path.is_symlink():
         raise OSError("Symbolic links are not supported for vault files")
-    with path.open("rb") as stream:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+            raise ValueError("Expected a bounded regular vault file")
         data = stream.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError("Vault exceeds supported size")
+        after = os.fstat(stream.fileno())
+        if len(data) > limit or len(data) != before.st_size or (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+            raise ValueError("Vault changed while reading or exceeds limit")
     return data
+
+
+def _unique_fields(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError("Duplicate vault field")
+        out[key] = value
+    return out
+
+
+def _reject_constant(value):
+    raise ValueError("Non-finite JSON number")
+
+
+def _decode(fernet, token):
+    return _validate(json.loads(fernet.decrypt(token).decode("utf-8"),
+                                object_pairs_hook=_unique_fields,
+                                parse_constant=_reject_constant))
 
 
 def _validate(data):
@@ -59,6 +85,8 @@ def _writer_lock(path):
     flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(sidecar, flags, 0o600)
     try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("Lock sidecar must be a regular file")
         if os.name == "nt":
             import msvcrt
             # Windows supports locking a byte beyond EOF.
@@ -100,6 +128,7 @@ class SecureVault:
         self._data = {}
         self._prefix = b""
         self._snapshot = None
+        self._legacy_salt = None
 
     def _require_unlocked(self):
         if not self.is_unlocked:
@@ -111,7 +140,7 @@ class SecureVault:
         )
         return base64.urlsafe_b64encode(kdf.derive(password.encode("utf-8")))
 
-    def unlock(self, master_password: str) -> bool:
+    def unlock(self, master_password: str, *, create=True) -> bool:
         self.lock()
         if not isinstance(master_password, str):
             return False
@@ -122,14 +151,15 @@ class SecureVault:
                 # An empty vault is persisted immediately, so even an empty
                 # vault authenticates the next unlock. Never replace a file
                 # that appeared while deriving the key.
-                if len(master_password) < 15:
+                if not create or not 15 <= len(master_password) <= 1024:
                     return False
                 salt = os.urandom(SALT_SIZE)
                 prefix = MAGIC + salt
                 fernet = Fernet(self._derive_key(master_password, salt, NEW_ITERATIONS))
                 data = {"passwords": {}, "created": _now()}
                 raw = self._encode(fernet, prefix, data)
-                self._atomic_write(raw, create=True)
+                with _writer_lock(self.vault_file):
+                    self._atomic_write(raw, create=True)
             else:
                 if raw.startswith(MAGIC):
                     prefix = raw[:len(MAGIC) + SALT_SIZE]
@@ -146,20 +176,21 @@ class SecureVault:
                 if len(salt) != SALT_SIZE:
                     raise ValueError("Invalid salt")
                 fernet = Fernet(self._derive_key(master_password, salt, iterations))
-                data = _validate(json.loads(fernet.decrypt(token).decode("utf-8")))
+                data = _decode(fernet, token)
             # Publish authenticated state only after the whole operation succeeds.
             self._fernet = fernet
             self._data = data
             self._prefix = prefix
             self._snapshot = raw
+            self._legacy_salt = salt if not prefix else None
             return True
-        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError):
+        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError, RuntimeError):
             self.lock()
             return False
 
     @staticmethod
     def _encode(fernet, prefix, data):
-        raw = prefix + fernet.encrypt(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+        raw = prefix + fernet.encrypt(json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8"))
         if len(raw) > MAX_BYTES:
             raise ValueError("Vault exceeds supported size")
         return raw
@@ -185,12 +216,53 @@ class SecureVault:
             except FileNotFoundError:
                 pass
 
+    def _check_snapshot(self):
+        try:
+            matches = _read(self.vault_file) == self._snapshot
+            if self._legacy_salt is not None:
+                matches = matches and _read(self.salt_file, SALT_SIZE) == self._legacy_salt
+        except (OSError, ValueError):
+            matches = False
+        if not matches:
+            self.lock()
+            raise RuntimeError("Vault or legacy salt changed on disk; unlock again")
+
+    def change_master_password(self, current_password, new_password):
+        """Reauthenticate and atomically rekey; older backups keep their old key.
+
+        A successful legacy rotation explicitly migrates the ciphertext to SV2.
+        No original salt or backup is deleted. No new state on write failure.
+        """
+        self._require_unlocked()
+        if not isinstance(current_password, str) or not isinstance(new_password, str):
+            raise TypeError("Passwords must be text")
+        if not 15 <= len(new_password) <= 1024 or current_password == new_password:
+            raise ValueError("Choose a different new master password of 15–1024 characters")
+        with _writer_lock(self.vault_file):
+            self._check_snapshot()
+            old_salt = self._prefix[len(MAGIC):] if self._prefix else self._legacy_salt
+            iterations = NEW_ITERATIONS if self._prefix else LEGACY_ITERATIONS
+            old = Fernet(self._derive_key(current_password, old_salt, iterations))
+            try:
+                authenticated = _decode(old, self._snapshot[len(self._prefix):])
+            except (InvalidToken, ValueError, TypeError, UnicodeError, RecursionError):
+                self.lock()
+                raise PermissionError("Current master authentication failed")
+            salt = os.urandom(SALT_SIZE)
+            prefix = MAGIC + salt
+            new = Fernet(self._derive_key(new_password, salt, NEW_ITERATIONS))
+            raw = self._encode(new, prefix, authenticated)
+            self._atomic_write(raw)
+            self._fernet = new
+            self._prefix = prefix
+            self._legacy_salt = None
+            self._snapshot = raw
+            self._data = authenticated
+
     def _persist(self, data):
         self._require_unlocked()
         with _writer_lock(self.vault_file):
-            if _read(self.vault_file) != self._snapshot:
-                self.lock()
-                raise RuntimeError("Vault changed on disk; unlock again before editing")
+            self._check_snapshot()
             raw = self._encode(self._fernet, self._prefix, data)
             self._atomic_write(raw)
             self._snapshot = raw
@@ -203,9 +275,7 @@ class SecureVault:
             raise ValueError("Legacy backup requires both ciphertext and original salt")
         target = Path(destination).absolute()
         with _writer_lock(self.vault_file):
-            if _read(self.vault_file) != self._snapshot:
-                self.lock()
-                raise RuntimeError("Vault changed on disk; unlock again")
+            self._check_snapshot()
             self._atomic_write(self._snapshot, create=True, destination=target)
 
     def save(self):
