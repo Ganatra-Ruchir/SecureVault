@@ -54,6 +54,7 @@ jobs:
       - run: python -c "import pathlib, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', str(next(pathlib.Path('dist').glob('*.whl')))])"
       - run: securevault --help
       - run: securevault-desktop --help
+      - run: securevault-forensics --help
       - run: python -I -c "import forensic_engine, forensic_desktop; assert len(forensic_engine.synthetic_events()) == 6"
       - run: python -I -c "import vault, desktop, password_generator, importlib.metadata; assert importlib.metadata.version('securevault-local') == '0.2.0'; print(vault.__file__)"
       - uses: actions/upload-artifact@v4
@@ -78,6 +79,18 @@ jobs:
           $p = Start-Process -FilePath (Resolve-Path dist/SecureVault/SecureVault.exe) -ArgumentList '--self-test' -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Packaged application timed out' }
           if ($p.ExitCode -ne 0) { throw "Packaged application failed: $($p.ExitCode)" }
+      - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name SecureVaultX forensic_desktop.py
+      - name: Smoke-test forensic portable preview
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/SecureVaultX/SecureVaultX.exe) -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Forensic preview timed out' }
+          if ($p.ExitCode -ne 0) { throw "Forensic preview failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecureVaultX-Windows-portable-unsigned
+          path: dist/SecureVaultX/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: SecureVault-Windows-portable-unsigned

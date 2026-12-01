@@ -140,3 +140,8 @@ Separate offline forensic workbench: `python forensic_desktop.py` or installed
 `securevault-forensics`. Analyze explicitly selected file structure and import
 pseudonymous event records. No access to the credential vault. See
 [scope, schema and limitations](docs/FORENSIC_WORKBENCH.md).
+
+SecureVault X now includes separate encrypted case snapshots, imported volume
+summary analysis, declared recovery availability simulation, and an aggregate
+analyst brief. See the documented limits. The forensic workbench is not an
+AI model or a production incident-response product.

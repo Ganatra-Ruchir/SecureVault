@@ -113,7 +113,7 @@ def normalize_events(events):
         output.append({"id":event_id,"timestamp":_timestamp(row["timestamp"]).isoformat(),
                        "kind":kind,"actor":_id(row["actor"]),"asset":_id(row["asset"]),
                        "source":_id(row["source"])})
-    return sorted(output,key=lambda event:(event["timestamp"],event["id"]))
+    return sorted(output,key=lambda event:(_timestamp(event["timestamp"]),event["id"]))
 
 
 def import_events(path):

@@ -1,5 +1,8 @@
 """Standalone read-only forensic workbench; never accesses credential vault."""
+import argparse
 import tkinter as tk
+from case_ui import CaseControls
+from case_intelligence import synthetic_flows, synthetic_recovery
 from tkinter import ttk, filedialog, messagebox
 from forensic_engine import analyze_file, correlate, import_events, synthetic_events
 
@@ -11,7 +14,7 @@ DARK="#183C45"
 PAPER="#FFFFFF"
 
 
-class Workbench:
+class Workbench(CaseControls):
     def __init__(self,root):
         self.root=root
         root.title("SecureVault X | Evidence workbench")
@@ -75,6 +78,7 @@ class Workbench:
         self.chart.bind("<Configure>",lambda _:self.draw_binary())
         self.case=None
         self.binary=None
+        self.build_case_tabs(shell)
         self.clear()
 
     def clear(self):
@@ -89,9 +93,12 @@ class Workbench:
         self.binary_text.set("Choose a regular file up to 8 MiB. Only derived metadata is displayed.")
         self.draw()
         self.draw_binary()
+        self.reset_model()
 
     def demo(self):
         self.clear()
+        self.model["flows"]=synthetic_flows()
+        self.model["recovery"]=synthetic_recovery()
         self.show_events(synthetic_events(),"Synthetic demonstration")
 
     def select_events(self):
@@ -100,7 +107,6 @@ class Workbench:
             return
         try:
             events=import_events(path)
-            self.clear()
             self.show_events(events,"Imported observations")
         except (OSError,ValueError,TypeError):
             messagebox.showerror("Unable to import","Check the documented schema, size limit and pseudonymous labels.",parent=self.root)
@@ -108,6 +114,8 @@ class Workbench:
     def show_events(self,events,label):
         self.case=correlate(events)
         c=self.case
+        self.model["events"]=c["timeline"]
+        self.update_case_views()
         self.summary.set(f"{label}    |    {len(c['timeline'])} observations    |    {len(c['edges'])} relationships    |    {len(c['findings'])} review hypotheses")
         choices=["All observations"]+[f"Review {i+1} · {f['rule']}" for i,f in enumerate(c["findings"])]
         self.review_picker.configure(values=choices)
@@ -213,10 +221,24 @@ class Workbench:
 
 
 def main():
+    parser=argparse.ArgumentParser(description="Offline forensic evidence workbench")
+    parser.add_argument("--self-test",action="store_true")
+    args=parser.parse_args()
     root=tk.Tk()
-    Workbench(root)
+    app=Workbench(root)
+    if args.self_test:
+        try:
+            app.demo()
+            root.update()
+            if len(app.case["timeline"])!=6 or len(app.network_result["review"])!=1:
+                return 1
+            app.clear()
+            return 0 if app.case is None and not app.model["events"] else 1
+        finally:
+            root.destroy()
     root.mainloop()
+    return 0
 
 
 if __name__=="__main__":
-    main()
+    raise SystemExit(main())

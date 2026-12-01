@@ -14,7 +14,7 @@ experimental offline defensive analysis application.
   displays up to eight actors and eight assets; full event rows remain
   available. Findings refer to event identifiers.
 - No raw content export, embedded-object extraction, executable launch,
-  packet capture, background collection, network calls or stored case data.
+  packet capture, background collection or network calls.
 
 ## Usage
 Run python forensic_desktop.py, or the installed securevault-forensics
@@ -38,11 +38,10 @@ Example:
    "actor":"actor-1","asset":"asset-1","source":"synthetic"}
 ]
 
-## Roadmap (not implemented)
-Encrypted case archive separate from the vault, structured provenance and
-correction history, richer review rules with labeled benchmark fixtures,
-sanitized packet/log import, local statistical analysis, evidence navigation,
-defensive recovery simulation, and reproducible report exports.
+## Remaining roadmap
+Raw packet parsing, broader log formats, correction history, independent
+benchmark datasets, ML models, and an independent security review are not
+implemented. The deterministic analyst is not an AI model.
 No covert credential collection, surveillance, exploit automation or
 authentication bypass. Independent security review remains required.
 
@@ -52,3 +51,30 @@ Click an actor or asset to inspect its event subset. The timeline displays
 source and event IDs, and the review selector shows only the observations
 supporting each rule match. Equal timestamps do not establish order and are
 excluded from the preceding-failure threshold. No causal claim is made.
+
+## Case components
+
+Volume import is a JSON array (512 KiB / 2,000 rows) with exactly id,
+timestamp, device, protocol (tcp/udp/icmp/other), bytes (nonnegative integer
+up to 10^12), source. All IDs must be pseudonyms, not actual endpoints or
+identifiers. No capture, payload or destination fields. Compare each volume
+with up to 50 strictly preceding same-device/protocol samples; at least ten
+and nonzero median absolute deviation required. Modified z magnitude >6 is
+a review hint only. No training or malware verdict.
+
+Recovery JSON: { "roots":["device","offline-backup"], "accounts":[
+{"id":"account-a","methods":[["device"],["offline-backup"]]} ] }.
+Each method is an AND of declared prerequisites; methods are OR alternatives.
+Choose unavailable roots to assess recovery availability. Cycles without a
+seed remain unresolved. No real account access, ranking of targets or
+attack-path inference.
+
+Case snapshots use separate SVXCASE1 format, random salt, PBKDF2-SHA256
+600,000 and authenticated Fernet ciphertext. Explicit independent passphrase,
+no overwrites, no automatic save. Restore validates the complete schema
+before replacing in-memory state. Save a new file for each revision. Only
+events, flow summaries and recovery model are archived; binary metadata is
+transient. Aggregate JSON export excludes labels, sources and event IDs;
+its checksum detects accidental changes only, not malicious re-signing.
+Neither archive authentication nor the deterministic analyst proves imported
+claims. Use a private directory and synthetic data pending independent review.

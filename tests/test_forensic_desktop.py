@@ -41,3 +41,44 @@ class WorkbenchTests(unittest.TestCase):
                 self.assertEqual(len(app.table.get_children()),0)
             finally:
                 root.destroy()
+
+    def test_case_tabs_archive_report_and_screenshots(self):
+        import tkinter as tk
+        from forensic_desktop import Workbench
+        from PIL import ImageGrab
+        from case_archive import open_case
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            try:
+                app=Workbench(root)
+                app.demo()
+                root.update()
+                self.assertEqual(len(app.network_table.get_children()),1)
+                app.roots.selection_set(0)
+                app.update_recovery()
+                self.assertIn("unresolved",app.recovery_text.get())
+                archive=Path(tmp)/"sample.svx"
+                password="synthetic independent archive phrase"
+                with patch("case_ui.filedialog.asksaveasfilename",return_value=str(archive)), patch("case_ui.simpledialog.askstring",side_effect=[password,password]):
+                    app.save_archive()
+                self.assertEqual(len(open_case(archive,password)["events"]),6)
+                app.clear()
+                self.assertEqual(len(app.network_table.get_children()),0)
+                with patch("case_ui.filedialog.askopenfilename",return_value=str(archive)), patch("case_ui.simpledialog.askstring",return_value=password):
+                    app.open_archive()
+                self.assertEqual(len(app.table.get_children()),6)
+                self.assertEqual(len(app.network_table.get_children()),1)
+                target=Path(tmp)/"report.json"
+                with patch("case_ui.filedialog.asksaveasfilename",return_value=str(target)):
+                    app.export_summary()
+                self.assertEqual(json.loads(target.read_text())["event_count"],6)
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                for page,name in ((app.graph_page,"svx-graph"),(app.network_page,"svx-volume"),(app.recovery_page,"svx-recovery"),(app.report_page,"svx-brief")):
+                    app.tabs.select(page)
+                    root.update()
+                    x,y=root.winfo_rootx(),root.winfo_rooty()
+                    ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/(name+".png"))
+            finally:
+                root.destroy()
