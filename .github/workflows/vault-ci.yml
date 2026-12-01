@@ -86,6 +86,19 @@ jobs:
           $p = Start-Process -FilePath (Resolve-Path dist/SecureVaultX/SecureVaultX.exe) -ArgumentList '--self-test' -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Forensic preview timed out' }
           if ($p.ExitCode -ne 0) { throw "Forensic preview failed: $($p.ExitCode)" }
+      - name: Record unsigned executable verification and bundle hashes
+        shell: pwsh
+        run: |
+          foreach ($folder in @("SecureVault","SecureVaultX")) {
+            $dir = Join-Path "dist" $folder
+            $exe = Join-Path $dir "$folder.exe"
+            $signature = Get-AuthenticodeSignature $exe
+            "Authenticode status: $($signature.Status)" | Set-Content (Join-Path $dir "SIGNATURE-STATUS.txt")
+            Get-ChildItem $dir -File -Recurse | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
+              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+              "$hash  $($_.FullName.Substring((Resolve-Path $dir).Path.Length+1))"
+            } | Set-Content (Join-Path $dir "SHA256SUMS.txt")
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: SecureVaultX-Windows-portable-unsigned
@@ -95,4 +108,42 @@ jobs:
         with:
           name: SecureVault-Windows-portable-unsigned
           path: dist/SecureVault/
+          retention-days: 7
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python research_model.py --output model-results.json
+      - run: python -c "import json; from research_view import verify_reference; verify_reference(json.load(open('model-results.json')))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: svx-model-research
+          path: model-results.json
+          retention-days: 7
+  security-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip freeze > dependencies.txt
+      - run: python -m pip install pip-audit==2.9.0 bandit==1.8.3
+      - run: pip-audit -r dependencies.txt --no-deps --format json --output dependency-audit.json
+      - if: always()
+        run: bandit -lll -iii -f json -o static-audit.json vault.py desktop.py vault_cli.py password_generator.py forensic_engine.py forensic_desktop.py case_intelligence.py case_archive.py case_ui.py format_analysis.py research_model.py research_view.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: automated-security-evidence
+          path: |
+            dependencies.txt
+            dependency-audit.json
+            static-audit.json
           retention-days: 7

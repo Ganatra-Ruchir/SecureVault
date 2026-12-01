@@ -16,4 +16,4 @@ securevault-desktop = "desktop:main"
 securevault-forensics = "forensic_desktop:main"
 
 [tool.setuptools]
-py-modules = ["vault", "vault_cli", "desktop", "password_generator", "forensic_engine", "forensic_desktop", "case_intelligence", "case_archive", "case_ui"]
+py-modules = ["vault", "vault_cli", "desktop", "password_generator", "forensic_engine", "forensic_desktop", "case_intelligence", "case_archive", "case_ui", "format_analysis", "research_model", "research_view"]
