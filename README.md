@@ -123,3 +123,13 @@ categories remain readable. Service names are fixed during edits; use New to
 create another entry. The locked screen has an opt-in, finite decorative
 animation; the unlocked workspace has no ambient motion. Ctrl+F focuses
 search and Ctrl+L locks. CI captures only synthetic screenshots.
+
+### Portable Windows preview
+
+CI builds an unsigned Windows folder bundle with PyInstaller and runs an
+isolated synthetic startup, unlock, save and lock smoke test. When the job
+passes, download the SecureVault-Windows-portable-unsigned artifact from the
+matching Actions run, extract the entire folder and open SecureVault.exe.
+The launcher asks whether to open an existing file or create a new file.
+This is a portable test build, not a signed installer or a production release.
+Do not bypass operating-system security warnings or use real credentials.

@@ -44,3 +44,11 @@ textual flagged rows and explicit new/edit mode. The chart uses the union of
 short and reused counts, never adds overlapping counts. Native Tk controls
 remain intentionally available for focus and keyboard operation. Review the
 new screenshots at both window sizes before any visual score uplift.
+
+## Compact layout repair
+The second screenshot still clipped the primary save action at 800×650.
+Move the action into a reserved footer and use a compact two-column native
+form. Equal-height metric controls remove selection-induced layout shift.
+Regression checks now verify requested control heights, visibility and
+window bounds for the actual save, reveal and generate controls (not just
+password input). Inspect the new screenshot before release.

@@ -67,7 +67,7 @@ class Desktop:
         style.configure("Primary.TButton", background=ACCENT, foreground="white", bordercolor=ACCENT)
         style.map("Primary.TButton", background=[("active", DARK)], foreground=[("active", "white")])
         style.configure("Metric.TButton", padding=(9, 7), font=(self.family, 11, "bold"), anchor="w")
-        style.configure("ActiveMetric.TButton", padding=(12, 13), font=(self.family, 13, "bold"), background=LAVENDER, bordercolor=ACCENT, anchor="w")
+        style.configure("ActiveMetric.TButton", padding=(9, 7), font=(self.family, 11, "bold"), background=LAVENDER, bordercolor=ACCENT, anchor="w")
         style.configure("TEntry", padding=5, fieldbackground=PAPER, bordercolor=BORDER)
         style.map("TEntry", bordercolor=[("focus", ACCENT)])
         style.configure("TCombobox", padding=4)
@@ -172,11 +172,11 @@ class Desktop:
         ttk.Label(form,text="Encrypted storage on this device.\nNo account. No sync. No network.",style="Muted.TLabel").pack(anchor="w",pady=(0,24))
         self.master,self.confirm,self.status = (tk.StringVar() for _ in range(3))
         ttk.Label(form,text="Master password").pack(anchor="w")
-        entry = ttk.Entry(form,textvariable=self.master,show="*")
+        entry = ttk.Entry(form,textvariable=self.master,show="*",exportselection=False)
         entry.pack(fill="x",pady=(4,10))
         if not self.vault.vault_file.exists():
             ttk.Label(form,text="Confirm new password (15+ characters)").pack(anchor="w")
-            confirmation = ttk.Entry(form,textvariable=self.confirm,show="*")
+            confirmation = ttk.Entry(form,textvariable=self.confirm,show="*",exportselection=False)
             confirmation.pack(fill="x",pady=(4,10))
             confirmation.bind("<Return>",lambda _: self.unlock())
         ttk.Button(form,text="Open vault",style="Primary.TButton",command=self.unlock).pack(fill="x",pady=(8,0))
@@ -225,7 +225,7 @@ class Desktop:
         for i, key in enumerate(("All","Review","Short","Reused")):
             metrics.columnconfigure(i,weight=1,uniform="metric")
             btn=ttk.Button(metrics,text=key,style="Metric.TButton",command=lambda k=key:self.set_filter(k))
-            btn.grid(row=0,column=i,sticky="ew",padx=(0 if i==0 else 4,0))
+            btn.grid(row=0,column=i,sticky="nsew",padx=(0 if i==0 else 4,0))
             self.metric_buttons[key]=btn
         health_row=ttk.Frame(shell)
         health_row.pack(fill="x",pady=(0,9))
@@ -275,20 +275,31 @@ class Desktop:
         self.editor_title.pack(side="left")
         ttk.Button(toolbar,text="+ New",command=self.new_entry).pack(side="right")
         self.service,self.username,self.password,self.category,self.status=(tk.StringVar() for _ in range(5))
-        for name,var in (("Service",self.service),("Username",self.username),("Category",self.category),("Password",self.password)):
-            ttk.Label(right,text=name,style="PaperMuted.TLabel").pack(anchor="w",pady=(7,2))
-            field=ttk.Entry(right,textvariable=var,show="*" if name=="Password" else "",exportselection=False)
-            field.pack(fill="x")
+        footer=ttk.Frame(right,style="Paper.TFrame")
+        footer.pack(side="bottom",fill="x",pady=(8,0))
+        self.save_button=ttk.Button(footer,text="Save entry",style="Primary.TButton",command=self.save)
+        self.save_button.pack(fill="x")
+        self.status_label=ttk.Label(footer,textvariable=self.status,style="PaperMuted.TLabel",wraplength=245)
+        self.status_label.pack(fill="x",pady=(4,0))
+        form=ttk.Frame(right,style="Paper.TFrame")
+        form.pack(fill="x",pady=(12,0))
+        form.columnconfigure(1,weight=1)
+        self.fields=[]
+        for i,(name,var) in enumerate((("Service",self.service),("Username",self.username),("Category",self.category),("Password",self.password))):
+            ttk.Label(form,text=name,style="PaperMuted.TLabel").grid(row=i,column=0,sticky="w",padx=(0,8),pady=5)
+            field=ttk.Entry(form,textvariable=var,show="*" if name=="Password" else "",exportselection=False,width=12)
+            field.grid(row=i,column=1,sticky="ew",pady=5)
+            self.fields.append(field)
             if name=="Password":
                 self.password_field=field
                 for event in ("<<Copy>>","<<Cut>>","<Control-c>","<Control-x>"):
                     field.bind(event,lambda _: "break")
         actions=ttk.Frame(right,style="Paper.TFrame")
         actions.pack(fill="x",pady=(8,0))
-        ttk.Button(actions,text="Generate",command=self.generate).pack(side="left")
-        ttk.Button(actions,text="Reveal 5s",command=self.reveal).pack(side="left",padx=4)
-        ttk.Button(right,text="Save entry",style="Primary.TButton",command=self.save).pack(fill="x",pady=(8,0))
-        ttk.Label(right,textvariable=self.status,style="PaperMuted.TLabel",wraplength=250).pack(anchor="w",pady=(6,0))
+        self.generate_button=ttk.Button(actions,text="Generate",command=self.generate)
+        self.generate_button.pack(side="left")
+        self.reveal_button=ttk.Button(actions,text="Reveal 5s",command=self.reveal)
+        self.reveal_button.pack(side="left",padx=4)
         self.refresh()
         self.search_field.focus_set()
 
@@ -340,6 +351,7 @@ class Desktop:
             item=self.tree.insert("","end",text=service,values=(category,status),tags=("flagged" if short or reused else "clear",))
             self.visible[item]=service
         self.result_text.set(f"{len(self.visible)} of {len(records)} entries" if self.visible else "No matching entries" if records else "Your vault is empty. Add an entry to begin.")
+
 
     def ready(self):
         if not self.vault.is_unlocked or self.expired():
@@ -443,13 +455,59 @@ class Desktop:
 
 def main():
     parser=argparse.ArgumentParser(description="Experimental local SecureVault desktop")
-    parser.add_argument("vault_file",type=Path)
+    parser.add_argument("vault_file",type=Path,nargs="?")
     parser.add_argument("--legacy-salt",type=Path,default=Path("vault.salt"))
+    parser.add_argument("--self-test",action="store_true",help="Run isolated synthetic startup check")
     args=parser.parse_args()
+    if args.self_test:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            vault=SecureVault(Path(tmp)/"synthetic.enc")
+            app=Desktop(root,vault)
+            try:
+                root.update()
+                app.master.set("synthetic self-test password")
+                app.confirm.set("synthetic self-test password")
+                app.unlock()
+                if not vault.is_unlocked:
+                    return 1
+                app.service.set("example.invalid")
+                app.username.set("synthetic")
+                app.generate()
+                app.save()
+                if not vault.get_password("example.invalid"):
+                    return 1
+                app.lock_screen()
+                if vault.is_unlocked:
+                    return 1
+                return 0
+            finally:
+                app.close()
     root=tk.Tk()
+    if args.vault_file is None:
+        root.withdraw()
+        choice=messagebox.askyesnocancel("SecureVault", "Open an existing vault?\nChoose No to create a new encrypted file.",parent=root)
+        if choice is None:
+            root.destroy()
+            return 0
+        if choice:
+            name=filedialog.askopenfilename(parent=root,title="Open existing vault",filetypes=[("Encrypted vault","*.enc"),("All files","*")])
+        else:
+            name=filedialog.asksaveasfilename(parent=root,title="Create a new vault",defaultextension=".enc",filetypes=[("Encrypted vault","*.enc")])
+        if not name:
+            root.destroy()
+            return 0
+        args.vault_file=Path(name)
+        if (choice and not args.vault_file.is_file()) or (not choice and args.vault_file.exists()):
+            messagebox.showerror("SecureVault","File selection does not match the requested action.",parent=root)
+            root.destroy()
+            return 1
+        root.deiconify()
     Desktop(root,SecureVault(args.vault_file,args.legacy_salt))
     root.mainloop()
+    return 0
 
 
 if __name__=="__main__":
-    main()
+    raise SystemExit(main())

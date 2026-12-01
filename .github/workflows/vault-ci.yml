@@ -61,3 +61,24 @@ jobs:
           name: securevault-local-wheel
           path: dist/*.whl
           retention-days: 7
+  windows-bundle:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt "pyinstaller==6.22.3"
+      - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name SecureVault desktop.py
+      - name: Smoke-test packaged application (synthetic temporary vault)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/SecureVault/SecureVault.exe) -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Packaged application timed out' }
+          if ($p.ExitCode -ne 0) { throw "Packaged application failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecureVault-Windows-portable-unsigned
+          path: dist/SecureVault/
+          retention-days: 7
