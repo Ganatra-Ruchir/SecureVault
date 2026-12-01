@@ -49,6 +49,13 @@ class Desktop:
         style.theme_use("clam")
         style.configure("TFrame", background=BG)
         style.configure("Paper.TFrame", background=PAPER)
+        style.configure("Brand.TFrame", background=DARK)
+        style.configure("Brand.TLabel", background=DARK, foreground="white", font=(self.family, 10, "bold"))
+        style.configure("BrandMuted.TLabel", background=DARK, foreground="#DCE2FF", font=(self.family, 9))
+        style.configure("Brand.TButton", background=DARK, foreground="white", bordercolor="#7786B9")
+        style.map("Brand.TButton", background=[("active", ACCENT)], foreground=[("active", "white")])
+        style.configure("TCheckbutton", background=BG, foreground=INK)
+        style.map("TCheckbutton", background=[("active", BG)])
         style.configure("TLabel", background=BG, foreground=INK, font=(self.family, 10))
         style.configure("Title.TLabel", font=(self.family, 26, "bold"))
         style.configure("Muted.TLabel", foreground=MUTED)
@@ -59,15 +66,15 @@ class Desktop:
         style.map("TButton", background=[("active", LAVENDER)], bordercolor=[("focus", ACCENT)])
         style.configure("Primary.TButton", background=ACCENT, foreground="white", bordercolor=ACCENT)
         style.map("Primary.TButton", background=[("active", DARK)], foreground=[("active", "white")])
-        style.configure("Metric.TButton", padding=(12, 13), font=(self.family, 12, "bold"), anchor="w")
-        style.configure("ActiveMetric.TButton", padding=(12, 13), font=(self.family, 12, "bold"), background=LAVENDER, bordercolor=ACCENT, anchor="w")
+        style.configure("Metric.TButton", padding=(9, 7), font=(self.family, 11, "bold"), anchor="w")
+        style.configure("ActiveMetric.TButton", padding=(12, 13), font=(self.family, 13, "bold"), background=LAVENDER, bordercolor=ACCENT, anchor="w")
         style.configure("TEntry", padding=5, fieldbackground=PAPER, bordercolor=BORDER)
         style.map("TEntry", bordercolor=[("focus", ACCENT)])
         style.configure("TCombobox", padding=4)
         style.configure("Treeview", rowheight=36, font=(self.family, 10), background=PAPER, fieldbackground=PAPER, foreground=INK, borderwidth=0)
         style.configure("Treeview.Heading", background=BG, foreground=MUTED, relief="flat", font=(self.family, 9, "bold"))
         style.map("Treeview", background=[("selected", LAVENDER)], foreground=[("selected", INK)])
-        self.body = ttk.Frame(root, padding=22)
+        self.body = ttk.Frame(root, padding=18)
         self.body.pack(fill="both", expand=True)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind_all("<KeyPress>", self.activity, add="+")
@@ -118,6 +125,7 @@ class Desktop:
             widget.destroy()
         self.selected = None
         self.visible = {}
+        self.chart_data = (0,0)
 
     def artwork(self, canvas, progress=1):
         canvas.delete("all")
@@ -199,16 +207,19 @@ class Desktop:
         # Lock screen uses grid; the workspace uses one packed container.
         shell = ttk.Frame(self.body)
         shell.pack(fill="both",expand=True)
-        header = ttk.Frame(shell)
+        header = ttk.Frame(shell,style="Brand.TFrame",padding=(14,9))
         header.pack(fill="x")
-        ttk.Label(header,text="S / V   —   LOCAL WORKSPACE",style="Muted.TLabel").pack(side="left")
-        ttk.Button(header,text="Lock  ·  Ctrl+L",command=self.lock_screen).pack(side="right")
-        ttk.Button(header,text="Encrypted backup",command=self.backup).pack(side="right",padx=8)
-        ttk.Label(shell,text="Credential library",style="Title.TLabel").pack(anchor="w",pady=(9,3))
+        ttk.Label(header,text="S / V     SECUREVAULT",style="Brand.TLabel").pack(side="left")
         self.session_text = tk.StringVar(value="Auto-lock enabled")
-        ttk.Label(shell,textvariable=self.session_text,style="Muted.TLabel").pack(anchor="w",pady=(0,8))
+        ttk.Label(header,textvariable=self.session_text,style="BrandMuted.TLabel").pack(side="left",padx=14)
+        ttk.Button(header,text="Lock · Ctrl+L",style="Brand.TButton",command=self.lock_screen).pack(side="right")
+        ttk.Button(header,text="Encrypted backup",style="Brand.TButton",command=self.backup).pack(side="right",padx=8)
+        titlebar=ttk.Frame(shell)
+        titlebar.pack(fill="x",pady=(10,6))
+        ttk.Label(titlebar,text="Credential library",style="Title.TLabel").pack(side="left")
+        ttk.Label(titlebar,text="01 / LOCAL WORKSPACE",style="Muted.TLabel").pack(side="right")
         metrics = ttk.Frame(shell)
-        metrics.pack(fill="x",pady=(0,12))
+        metrics.pack(fill="x",pady=(0,7))
         self.filter = "All"
         self.metric_buttons = {}
         for i, key in enumerate(("All","Review","Short","Reused")):
@@ -216,8 +227,14 @@ class Desktop:
             btn=ttk.Button(metrics,text=key,style="Metric.TButton",command=lambda k=key:self.set_filter(k))
             btn.grid(row=0,column=i,sticky="ew",padx=(0 if i==0 else 4,0))
             self.metric_buttons[key]=btn
-        self.health = ttk.Label(shell,style="Muted.TLabel",text="Local checks, not a breach audit.")
-        self.health.pack(anchor="w",pady=(0,8))
+        health_row=ttk.Frame(shell)
+        health_row.pack(fill="x",pady=(0,9))
+        self.health=ttk.Label(health_row,style="Muted.TLabel")
+        self.health.pack(side="left")
+        self.chart_data=(0,0)
+        self.health_chart=tk.Canvas(health_row,height=12,width=110,bg=BG,highlightthickness=0,takefocus=False)
+        self.health_chart.pack(side="right",fill="x",expand=True,padx=(12,0))
+        self.health_chart.bind("<Configure>",lambda _:self.draw_health())
         panes = ttk.Panedwindow(shell,orient="horizontal")
         panes.pack(fill="both",expand=True)
         left,right = ttk.Frame(panes,padding=12,style="Paper.TFrame"),ttk.Frame(panes,padding=12,style="Paper.TFrame")
@@ -239,6 +256,8 @@ class Desktop:
         self.tree.heading("#0",text="Service",anchor="w")
         self.tree.heading("category",text="Category",anchor="w")
         self.tree.heading("status",text="Check",anchor="w")
+        self.tree.tag_configure("flagged",foreground=WARN)
+        self.tree.tag_configure("clear",foreground=MUTED)
         self.tree.column("#0",width=150,minwidth=80)
         self.tree.column("category",width=100,minwidth=65)
         self.tree.column("status",width=85,minwidth=70)
@@ -252,7 +271,8 @@ class Desktop:
         self.search_trace=self.search.trace_add("write",lambda *_: self.refresh() if self.vault.is_unlocked and self.search is not None else None)
         toolbar=ttk.Frame(right,style="Paper.TFrame")
         toolbar.pack(fill="x")
-        ttk.Label(toolbar,text="Entry details",style="Section.TLabel").pack(side="left")
+        self.editor_title=ttk.Label(toolbar,text="New entry",style="Section.TLabel")
+        self.editor_title.pack(side="left")
         ttk.Button(toolbar,text="+ New",command=self.new_entry).pack(side="right")
         self.service,self.username,self.password,self.category,self.status=(tk.StringVar() for _ in range(5))
         for name,var in (("Service",self.service),("Username",self.username),("Category",self.category),("Password",self.password)):
@@ -277,6 +297,18 @@ class Desktop:
             self.filter=key
             self.refresh()
 
+    def draw_health(self):
+        if not self.vault.is_unlocked or not self.health_chart.winfo_exists():
+            return
+        total, review = self.chart_data
+        canvas=self.health_chart
+        canvas.delete("all")
+        w=max(canvas.winfo_width(),1)
+        canvas.create_rectangle(0,3,w,9,fill=BORDER,outline="")
+        if total:
+            canvas.create_rectangle(0,3,w*review/total,9,fill=WARN,outline="")
+            canvas.create_rectangle(w*review/total,3,w,9,fill=ACCENT,outline="")
+
     def refresh(self):
         if not self.vault.is_unlocked or self.expired():
             return
@@ -284,8 +316,11 @@ class Desktop:
         counts={"All":len(records),"Review":sum(s or r for _,_,s,r in records),
                 "Short":sum(s for _,_,s,_ in records),"Reused":sum(r for _,_,_,r in records)}
         for key,btn in self.metric_buttons.items():
-            btn.configure(text=f"{key}   {counts[key]}",style="ActiveMetric.TButton" if key==self.filter else "Metric.TButton")
-        self.health.configure(text="Review = short or reused • counts can overlap • no breach scan")
+            labels={"All":"All entries","Review":"Needs review","Short":"Short passwords","Reused":"Reused passwords"}
+            btn.configure(text=f"{counts[key]:02d}\n{labels[key]}",style="ActiveMetric.TButton" if key==self.filter else "Metric.TButton")
+        self.chart_data=(counts["All"],counts["Review"])
+        self.health.configure(text=f'{counts["Review"]} of {counts["All"]} need review · short/reused overlap · no breach scan')
+        self.draw_health()
         categories=["All categories"]+sorted({c for _,c,_,_ in records if c!="All categories"},key=str.casefold)
         self.category_select.configure(values=categories)
         if self.category_filter.get() not in categories:
@@ -302,7 +337,7 @@ class Desktop:
             if not {"All":True,"Review":short or reused,"Short":short,"Reused":reused}[self.filter]:
                 continue
             status="Both" if short and reused else "Short" if short else "Reused" if reused else "No flags"
-            item=self.tree.insert("","end",text=service,values=(category,status))
+            item=self.tree.insert("","end",text=service,values=(category,status),tags=("flagged" if short or reused else "clear",))
             self.visible[item]=service
         self.result_text.set(f"{len(self.visible)} of {len(records)} entries" if self.visible else "No matching entries" if records else "Your vault is empty. Add an entry to begin.")
 
@@ -328,6 +363,7 @@ class Desktop:
         self.cancel_timer("reveal_timer")
         self.mask()
         self.selected=service
+        self.editor_title.configure(text="Edit entry")
         self.service.set(service)
         self.username.set(item["username"])
         self.password.set(item["password"])
@@ -340,6 +376,7 @@ class Desktop:
         self.cancel_timer("reveal_timer")
         self.mask()
         self.selected=None
+        self.editor_title.configure(text="New entry")
         for variable in (self.service,self.username,self.password,self.category,self.status):
             variable.set("")
         self.tree.selection_remove(*self.tree.selection())

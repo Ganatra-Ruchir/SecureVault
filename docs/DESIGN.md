@@ -35,3 +35,12 @@ in art. Cancel callbacks on lock; never animate or delay session expiry.
 No remote fonts, telemetry, secrets in screenshot fixtures, or hosted vault.
 Test wide and compact desktop layouts, keyboard, filter counts, backup,
 expiry and masking. Human visual/accessibility review is still required.
+
+## Iteration after first screenshots
+The first native screenshot showed a clear lock-screen concept, but the
+workspace still resembled a generic form. Second pass adds an indigo product
+bar, two-line direct metric controls, a labeled review-distribution strip,
+textual flagged rows and explicit new/edit mode. The chart uses the union of
+short and reused counts, never adds overlapping counts. Native Tk controls
+remain intentionally available for focus and keyboard operation. Review the
+new screenshots at both window sizes before any visual score uplift.
