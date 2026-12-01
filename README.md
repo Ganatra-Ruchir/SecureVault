@@ -170,3 +170,12 @@ only the entry count and whether restoration completed. This checks encrypted
 content and readback, not freshness or protection from filesystem rollback.
 If a post-publication readback fails, inspect the destination before retrying;
 the application cannot promise the new file was never created.
+
+## SecureVault X Casebook — versioned investigations
+
+The workbench starts with a case overview and an encrypted revision journal.
+Capture normalized working snapshots, compare aggregate changes, restore a
+selected checkpoint into the working copy, and save/open a separate .svxb
+casebook. No automatic collection or original evidence contents are retained.
+Eight revisions per book; archive size bounded. Existing .svx snapshots remain
+supported. See [Casebook design](docs/CASEBOOK.md).

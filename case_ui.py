@@ -127,8 +127,11 @@ class CaseControls:
             return
         try:
             value=validate(read_json(path))
+            if self.model[key] != empty_case()[key] and not messagebox.askyesno("Replace component?","Replace this working component? Captured revisions remain unchanged.",parent=self.root):
+                return
             self.model=normalize_case({**self.model,key:value})
             self.update_case_views()
+            self.casebook.refresh()
             self.case_status.set("Imported a case component; save a new snapshot to retain changes.")
         except (OSError,ValueError,TypeError):
             messagebox.showerror("Import failed","Check the documented schema and size limits.",parent=self.root)

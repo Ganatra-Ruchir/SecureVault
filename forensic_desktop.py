@@ -2,6 +2,7 @@
 import argparse
 import json
 from research_view import ResearchView
+from casebook_view import CasebookView
 import tkinter as tk
 from case_ui import CaseControls
 from case_intelligence import synthetic_flows, synthetic_recovery
@@ -19,7 +20,7 @@ PAPER="#FFFFFF"
 class Workbench(CaseControls):
     def __init__(self,root):
         self.root=root
-        root.title("SecureVault X | Evidence workbench")
+        root.title("SecureVault X | Casebook")
         root.geometry("1100x740")
         root.minsize(820,620)
         root.configure(bg=BG)
@@ -128,7 +129,11 @@ class Workbench(CaseControls):
         self.build_case_tabs(shell)
         self.research=ResearchView(self.tabs)
         self.tabs.add(self.research.frame,text="ML research")
+        self.casebook=CasebookView(self)
+        self.tabs.insert(0,self.casebook.frame,text="Casebook")
+        self.tabs.enable_traversal()
         self.clear()
+        self.tabs.select(self.casebook.frame)
 
     def clear(self):
         self.case=None
@@ -149,9 +154,11 @@ class Workbench(CaseControls):
         self.draw()
         self.draw_binary()
         self.reset_model()
+        if hasattr(self,"casebook"):
+            self.casebook.reset()
 
     def confirm_replace(self, action):
-        if self.case is not None or self.binary is not None or self.model["flows"] or self.model["recovery"]["accounts"] or self.model["recovery"]["roots"]:
+        if (hasattr(self,"casebook") and self.casebook.book["revisions"]) or self.case is not None or self.binary is not None or self.model["flows"] or self.model["recovery"]["accounts"] or self.model["recovery"]["roots"]:
             if not messagebox.askyesno("Replace current case?", "Unsaved in-memory observations will be cleared. Continue?",parent=self.root):
                 return
         action()
@@ -191,6 +198,7 @@ class Workbench(CaseControls):
         self.review.set("All observations")
         self.show_selection()
         self.draw()
+        self.casebook.refresh()
 
     def populate_timeline(self,events):
         self.timeline_scope=list(events)
@@ -220,7 +228,7 @@ class Workbench(CaseControls):
             finding=self.case["findings"][idx]
             ids=set(finding["event_ids"])
             events=[e for e in self.case["timeline"] if e["id"] in ids]
-            self.finding.set(finding["explanation"]+"\\n"+self.case["limitation"])
+            self.finding.set(finding["explanation"]+"\n"+self.case["limitation"])
         else:
             events=self.case["timeline"]
             self.finding.set(f"{len(self.case['findings'])} review hypotheses. Select a review to inspect supporting observations. "+self.case["limitation"])
