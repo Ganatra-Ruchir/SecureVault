@@ -37,7 +37,7 @@ class Workbench(CaseControls):
         style.configure("Brand.TButton",background=DARK,foreground="white",bordercolor="#71969E")
         style.map("Brand.TButton",background=[("active",ACCENT)],foreground=[("active","white")])
         style.configure("TNotebook",background=BG,borderwidth=0)
-        style.configure("TNotebook.Tab",background="#E2E9E8",foreground=INK,padding=(9,7))
+        style.configure("TNotebook.Tab",background="#E2E9E8",foreground=INK,padding=(8,5),font=("TkDefaultFont",10))
         style.map("TNotebook.Tab",background=[("selected",DARK)],foreground=[("selected","white")])
         style.configure("Treeview.Heading",background="#E2E9E8",foreground=INK,relief="flat")
         style.map("Treeview",background=[("selected","#DCEBEA")],foreground=[("selected",INK)])
@@ -46,24 +46,23 @@ class Workbench(CaseControls):
         shell.pack(fill="both",expand=True)
         head=ttk.Frame(shell,style="Brand.TFrame",padding=(12,7))
         head.pack(fill="x")
-        ttk.Label(head,text="S / V X     —     OFFLINE RESEARCH",style="Brand.TLabel").pack(side="left")
-        ttk.Button(head,text="Clear case",style="Brand.TButton",command=lambda:self.confirm_replace(self.clear)).pack(side="right")
-        ttk.Button(head,text="Synthetic case",style="Brand.TButton",command=lambda:self.confirm_replace(self.demo)).pack(side="right",padx=5)
-        ttk.Label(shell,text="Evidence workbench",style="Heading.TLabel").pack(anchor="w",pady=(8,2))
-        ttk.Label(shell,text="Read-only analysis • explicit file selection • no network or raw secret extraction",style="Muted.TLabel").pack(anchor="w")
-        actions=ttk.Frame(shell)
-        actions.pack(fill="x",pady=10)
-        ttk.Button(actions,text="Analyze selected file",command=self.select_file).pack(side="left")
-        ttk.Button(actions,text="Import pseudonymous events",command=self.select_events).pack(side="left",padx=8)
+        ttk.Label(head,text="SECUREVAULT X  /  CASEBOOK",style="Brand.TLabel").pack(side="left")
+        ttk.Button(head,text="Clear",style="Brand.TButton",command=lambda:self.confirm_replace(self.clear)).pack(side="right")
+        ttk.Button(head,text="Demo",style="Brand.TButton",command=lambda:self.confirm_replace(self.demo)).pack(side="right",padx=5)
+        self.actions=ttk.Frame(shell)
+        self.actions.pack(fill="x",pady=(7,4))
+        ttk.Button(self.actions,text="Analyze file",command=self.select_file).pack(side="left")
+        ttk.Button(self.actions,text="Import events",command=self.select_events).pack(side="left",padx=5)
         self.summary=tk.StringVar(value="No active case")
-        self.summary_label=ttk.Label(shell,textvariable=self.summary,style="Muted.TLabel")
-        self.summary_label.pack(anchor="w",pady=(0,6))
+        self.summary_label=ttk.Label(shell,textvariable=self.summary,style="Muted.TLabel",wraplength=730)
+        self.summary_label.pack(anchor="w",pady=(0,5))
+        ttk.Label(shell,text="OFFLINE  ·  READ-ONLY ANALYSIS  ·  EXPLICIT INPUTS",style="Muted.TLabel").pack(side="bottom",fill="x",pady=(5,0))
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill="both",expand=True)
         self.graph_page=ttk.Frame(self.tabs,padding=8)
         self.timeline_page=ttk.Frame(self.tabs,padding=8)
         self.binary_page=ttk.Frame(self.tabs,padding=8)
-        self.tabs.add(self.graph_page,text="Relationships")
+        self.tabs.add(self.graph_page,text="Graph")
         self.tabs.add(self.timeline_page,text="Timeline")
         self.tabs.add(self.binary_page,text="Binary")
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
@@ -128,12 +127,13 @@ class Workbench(CaseControls):
         self.timeline_scope=[]
         self.build_case_tabs(shell)
         self.research=ResearchView(self.tabs)
-        self.tabs.add(self.research.frame,text="ML research")
+        self.tabs.add(self.research.frame,text="Research")
         self.casebook=CasebookView(self)
         self.tabs.insert(0,self.casebook.frame,text="Casebook")
         self.tabs.enable_traversal()
         self.clear()
         self.tabs.select(self.casebook.frame)
+        root.protocol("WM_DELETE_WINDOW",self.close)
 
     def clear(self):
         self.case=None
@@ -162,6 +162,9 @@ class Workbench(CaseControls):
             if not messagebox.askyesno("Replace current case?", "Unsaved in-memory observations will be cleared. Continue?",parent=self.root):
                 return
         action()
+
+    def close(self):
+        self.confirm_replace(self.root.destroy)
 
     def demo(self):
         self.clear()

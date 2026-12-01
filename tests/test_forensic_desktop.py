@@ -145,6 +145,10 @@ class WorkbenchTests(unittest.TestCase):
                 root.geometry("820x620")
                 root.update()
                 self.assertTrue(app.casebook.capture_button.winfo_ismapped())
+                self.assertTrue(app.casebook.tree.bbox("1"))
+                self.assertTrue(app.casebook.tree.bbox("2"))
+                self.assertGreaterEqual(app.casebook.details.winfo_height(),90)
+                self.assertGreaterEqual(app.casebook.capture_button.winfo_width(),app.casebook.capture_button.winfo_reqwidth())
                 self.assertGreaterEqual(app.casebook.footer.winfo_height(),app.casebook.footer.winfo_reqheight())
                 out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
                 out.mkdir(exist_ok=True,parents=True)
@@ -152,7 +156,7 @@ class WorkbenchTests(unittest.TestCase):
                 ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-casebook-compact.png")
                 path=Path(tmp)/"synthetic.svxb"
                 password="synthetic independent book phrase"
-                with patch("casebook_view.filedialog.asksaveasfilename",return_value=str(path)), patch("casebook_view.simpledialog.askstring",side_effect=[password,password]):
+                with patch("casebook_view.messagebox.askyesno",return_value=True), patch("casebook_view.filedialog.asksaveasfilename",return_value=str(path)), patch("casebook_view.simpledialog.askstring",side_effect=[password,password]):
                     app.casebook.save()
                 app.clear()
                 self.assertEqual(len(app.casebook.book["revisions"]),0)

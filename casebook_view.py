@@ -22,24 +22,24 @@ class CasebookView:
         self.footer.pack(side="bottom",fill="x",pady=(5,0))
         head=ttk.Frame(self.frame)
         head.pack(fill="x")
-        ttk.Label(head,text="Casebook",style="Heading.TLabel").pack(side="left")
+        ttk.Label(head,text="Investigation overview",style="Heading.TLabel").pack(side="left")
         ttk.Button(head,text="Open book",command=self.open).pack(side="right",padx=(4,0))
         ttk.Button(head,text="Save book",command=self.save).pack(side="right")
         cards=ttk.Frame(self.frame)
-        cards.pack(fill="x",pady=7)
+        cards.pack(fill="x",pady=(5,6))
         for i,label in enumerate(("OBSERVATIONS","REVIEW HINTS","REVISIONS")):
             cards.columnconfigure(i,weight=1,uniform="overview")
-            cell=ttk.Frame(cards,style="Brand.TFrame",padding=(10,6))
+            cell=ttk.Frame(cards,style="Brand.TFrame",padding=(10,4))
             cell.grid(row=0,column=i,sticky="nsew",padx=(0,5 if i<2 else 0))
             value=tk.StringVar(value="0")
-            ttk.Label(cell,textvariable=value,style="Brand.TLabel",font=("TkDefaultFont",20,"bold")).pack(anchor="w")
+            ttk.Label(cell,textvariable=value,style="Brand.TLabel",font=("TkDefaultFont",17,"bold")).pack(anchor="w")
             ttk.Label(cell,text=label,style="Brand.TLabel",font=("TkDefaultFont",9)).pack(anchor="w")
             self.metrics.append(value)
         actions=ttk.Frame(self.frame)
         actions.pack(fill="x",pady=(0,6))
         self.capture_button=ttk.Button(actions,text="Capture checkpoint",command=self.capture)
         self.capture_button.pack(side="left")
-        ttk.Button(actions,text="Compare selected to current",command=self.compare).pack(side="left",padx=5)
+        ttk.Button(actions,text="Compare revision",command=self.compare).pack(side="left",padx=5)
         ttk.Button(actions,text="Restore selected",command=self.restore).pack(side="left")
         body=ttk.Frame(self.frame)
         body.pack(fill="both",expand=True)
@@ -53,8 +53,13 @@ class CasebookView:
             self.tree.heading(key,text=label)
             self.tree.column(key,width=width,minwidth=42)
         self.tree.grid(row=1,column=0,sticky="nsew")
-        self.details=tk.Text(body,wrap="word",height=5,width=26,bg=PAPER,relief="flat",padx=9,pady=6,foreground=DARK)
-        self.details.grid(row=1,column=1,sticky="nsew",padx=(8,0))
+        detail_frame=ttk.Frame(body)
+        detail_frame.grid(row=1,column=1,sticky="nsew",padx=(8,0))
+        self.details=tk.Text(detail_frame,wrap="word",height=5,width=26,bg=PAPER,relief="flat",padx=9,pady=6,foreground=DARK)
+        scroll=ttk.Scrollbar(detail_frame,command=self.details.yview)
+        self.details.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y")
+        self.details.pack(fill="both",expand=True)
         self.details.configure(state="disabled")
         self.tree.bind("<<TreeviewSelect>>",lambda _:self.compare())
         self.refresh()
@@ -75,12 +80,13 @@ class CasebookView:
         rows=self.book["revisions"]
         for var,n in zip(self.metrics,(r["event_count"]+r["flow_count"],r["event_review_count"]+r["flow_review_count"],len(rows))):
             var.set(str(n))
+        prior=self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         for row in rows:
             m=row["model"]
             self.tree.insert("","end",iid=str(row["number"]),values=(row["number"],len(m["events"]),len(m["flows"]),row["sha256"][:10]))
         if rows:
-            self.tree.selection_set(str(rows[-1]["number"]))
+            self.tree.selection_set(prior[0] if prior and self.tree.exists(prior[0]) else str(rows[-1]["number"]))
         self.compare()
 
     def selected(self):
@@ -94,6 +100,8 @@ class CasebookView:
             self.status.set(str(exc))
             return
         self.refresh()
+        self.tree.selection_set(str(len(self.book["revisions"])))
+        self.compare()
         self.status.set(f"Checkpoint captured ({len(self.book['revisions'])}/{MAX_REVISIONS}). Save an encrypted book to retain history.")
 
     def compare(self):
@@ -132,6 +140,9 @@ class CasebookView:
         if not self.book["revisions"]:
             self.status.set("Capture a checkpoint first.")
             return
+        if self.app.model != self.book["revisions"][-1]["model"]:
+            if not messagebox.askyesno("Working changes not captured","Save checkpoint history only? Current working changes are not included.",parent=self.app.root):
+                return
         path=filedialog.asksaveasfilename(parent=self.app.root,defaultextension=".svxb",filetypes=[("Encrypted casebook","*.svxb")])
         if not path:
             return
