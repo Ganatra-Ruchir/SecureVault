@@ -69,6 +69,9 @@ class WorkbenchTests(unittest.TestCase):
                     app.open_archive()
                 self.assertEqual(len(app.table.get_children()),6)
                 self.assertEqual(len(app.network_table.get_children()),1)
+                with patch("forensic_desktop.messagebox.askyesno",return_value=False):
+                    app.confirm_replace(app.clear)
+                self.assertEqual(len(app.table.get_children()),6)
                 target=Path(tmp)/"report.json"
                 with patch("case_ui.filedialog.asksaveasfilename",return_value=str(target)):
                     app.export_summary()
@@ -80,5 +83,12 @@ class WorkbenchTests(unittest.TestCase):
                     root.update()
                     x,y=root.winfo_rootx(),root.winfo_rooty()
                     ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/(name+".png"))
+                root.geometry("820x620")
+                app.tabs.select(app.graph_page)
+                root.update()
+                self.assertGreaterEqual(app.graph_footer.winfo_height(),app.graph_footer.winfo_reqheight())
+                self.assertGreater(app.graph.winfo_height(),120)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-compact.png")
             finally:
                 root.destroy()

@@ -27,15 +27,25 @@ class Workbench(CaseControls):
         style.configure("TLabel",background=BG,foreground=INK)
         style.configure("Heading.TLabel",font=("TkDefaultFont",23,"bold"))
         style.configure("Muted.TLabel",foreground=MUTED)
-        style.configure("TButton",padding=(9,7))
+        style.configure("TButton",padding=(8,6),background=PAPER,foreground=INK,bordercolor="#CAD4D6")
+        style.map("TButton",background=[("active","#DCEBEA")],bordercolor=[("focus",ACCENT)])
+        style.configure("Brand.TFrame",background=DARK)
+        style.configure("Brand.TLabel",background=DARK,foreground="white",font=("TkDefaultFont",10,"bold"))
+        style.configure("Brand.TButton",background=DARK,foreground="white",bordercolor="#71969E")
+        style.map("Brand.TButton",background=[("active",ACCENT)],foreground=[("active","white")])
+        style.configure("TNotebook",background=BG,borderwidth=0)
+        style.configure("TNotebook.Tab",background="#E2E9E8",foreground=INK,padding=(9,7))
+        style.map("TNotebook.Tab",background=[("selected",DARK)],foreground=[("selected","white")])
+        style.configure("Treeview.Heading",background="#E2E9E8",foreground=INK,relief="flat")
+        style.map("Treeview",background=[("selected","#DCEBEA")],foreground=[("selected",INK)])
         style.configure("Treeview",rowheight=29,background=PAPER,fieldbackground=PAPER)
         shell=ttk.Frame(root,padding=18)
         shell.pack(fill="both",expand=True)
-        head=ttk.Frame(shell)
+        head=ttk.Frame(shell,style="Brand.TFrame",padding=(12,7))
         head.pack(fill="x")
-        ttk.Label(head,text="S / V X     —     OFFLINE RESEARCH",style="Muted.TLabel").pack(side="left")
-        ttk.Button(head,text="Clear case",command=self.clear).pack(side="right")
-        ttk.Button(head,text="Synthetic case",command=self.demo).pack(side="right",padx=5)
+        ttk.Label(head,text="S / V X     —     OFFLINE RESEARCH",style="Brand.TLabel").pack(side="left")
+        ttk.Button(head,text="Clear case",style="Brand.TButton",command=lambda:self.confirm_replace(self.clear)).pack(side="right")
+        ttk.Button(head,text="Synthetic case",style="Brand.TButton",command=lambda:self.confirm_replace(self.demo)).pack(side="right",padx=5)
         ttk.Label(shell,text="Evidence workbench",style="Heading.TLabel").pack(anchor="w",pady=(8,2))
         ttk.Label(shell,text="Read-only analysis • explicit file selection • no network or raw secret extraction",style="Muted.TLabel").pack(anchor="w")
         actions=ttk.Frame(shell)
@@ -43,7 +53,8 @@ class Workbench(CaseControls):
         ttk.Button(actions,text="Analyze selected file",command=self.select_file).pack(side="left")
         ttk.Button(actions,text="Import pseudonymous events",command=self.select_events).pack(side="left",padx=8)
         self.summary=tk.StringVar(value="No active case")
-        ttk.Label(shell,textvariable=self.summary,style="Muted.TLabel").pack(anchor="w",pady=(0,8))
+        self.summary_label=ttk.Label(shell,textvariable=self.summary,style="Muted.TLabel")
+        self.summary_label.pack(anchor="w",pady=(0,6))
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill="both",expand=True)
         self.graph_page=ttk.Frame(self.tabs,padding=8)
@@ -53,10 +64,11 @@ class Workbench(CaseControls):
         self.tabs.add(self.timeline_page,text="Timeline & review")
         self.tabs.add(self.binary_page,text="Binary structure")
         self.graph=tk.Canvas(self.graph_page,bg=PAPER,highlightthickness=0)
+        self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
+        self.graph_footer=ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690)
+        self.graph_footer.pack(fill="x",side="bottom",pady=(6,0))
         self.graph.pack(fill="both",expand=True)
         self.graph.bind("<Configure>",lambda _:self.draw())
-        self.graph_note=tk.StringVar(value="Select a node to inspect its reported observations.")
-        ttk.Label(self.graph_page,textvariable=self.graph_note,wraplength=690).pack(fill="x",side="bottom")
         self.finding=tk.StringVar()
         ttk.Label(self.timeline_page,textvariable=self.finding,wraplength=690).pack(anchor="w",fill="x",pady=(0,8))
         self.review=tk.StringVar(value="All observations")
@@ -94,6 +106,12 @@ class Workbench(CaseControls):
         self.draw()
         self.draw_binary()
         self.reset_model()
+
+    def confirm_replace(self, action):
+        if self.case is not None or self.binary is not None or self.model["flows"] or self.model["recovery"]["accounts"] or self.model["recovery"]["roots"]:
+            if not messagebox.askyesno("Replace current case?", "Unsaved in-memory observations will be cleared. Continue?",parent=self.root):
+                return
+        action()
 
     def demo(self):
         self.clear()
@@ -171,6 +189,8 @@ class Workbench(CaseControls):
             if edge["from"] in coords and edge["to"] in coords:
                 x,y=coords[edge["from"]];u,v=coords[edge["to"]]
                 canvas.create_line(x,y,u,v,fill="#83A3AC",width=1+min(3,len(edge["event_ids"])))
+                # Edge weights are reported observation counts, not confidence.
+                canvas.create_text((x+u)/2,(y+v)/2-10,text=str(len(edge["event_ids"])),fill=MUTED,font=("TkDefaultFont",9,"bold"))
         for node in actors+assets:
             x,y=coords[node["id"]]
             tag="node-"+node["id"]
@@ -178,8 +198,8 @@ class Workbench(CaseControls):
             label=node["label"]
             canvas.create_text(x,y,text=label if len(label)<=18 else label[:17]+"…",fill="white",font=("TkDefaultFont",9),tags=(tag,))
             canvas.tag_bind(tag,"<Button-1>",lambda _,n=node:self.inspect_node(n))
-        canvas.create_text(w*.25,22,text="ACTORS",fill=MUTED)
-        canvas.create_text(w*.75,22,text="ASSETS",fill=MUTED)
+        canvas.create_text(w*.25,22,text="ACTORS",fill=MUTED,font=("TkDefaultFont",10,"bold"))
+        canvas.create_text(w*.75,22,text="ASSETS",fill=MUTED,font=("TkDefaultFont",10,"bold"))
         if len(nodes)>len(coords):
             canvas.create_text(w/2,h-15,text=f"Showing {len(coords)} of {len(nodes)} nodes; full observations in timeline",fill=MUTED)
 

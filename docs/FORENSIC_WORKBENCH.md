@@ -78,3 +78,9 @@ transient. Aggregate JSON export excludes labels, sources and event IDs;
 its checksum detects accidental changes only, not malicious re-signing.
 Neither archive authentication nor the deterministic analyst proves imported
 claims. Use a private directory and synthetic data pending independent review.
+
+The workspace uses a compact high-contrast header, selected tab state,
+observation-count edge labels and textual recovery statuses. Clear, demo and
+successful archive restore ask before discarding current in-memory evidence.
+The application does not guarantee secure memory erasure on clear. GUI
+regressions capture synthetic screenshots at normal and compact sizes.

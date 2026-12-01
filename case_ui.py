@@ -28,7 +28,7 @@ class CaseControls:
         ttk.Button(self.network_page,text="Import flow summaries",command=self.load_flows).pack(anchor="w")
         self.network_text=tk.StringVar()
         ttk.Label(self.network_page,textvariable=self.network_text,wraplength=700,justify="left").pack(fill="x",pady=8)
-        self.network_chart=tk.Canvas(self.network_page,bg="white",height=140,highlightthickness=0)
+        self.network_chart=tk.Canvas(self.network_page,bg="white",height=120,highlightthickness=0)
         self.network_chart.pack(fill="x",pady=(0,8))
         self.network_chart.bind("<Configure>",lambda _:self.draw_network())
         self.network_table=ttk.Treeview(self.network_page,columns=("id","samples","median","score"),show="headings")
@@ -41,7 +41,7 @@ class CaseControls:
         self.network_table.pack(fill="both",expand=True)
         ttk.Button(self.recovery_page,text="Import declared recovery model",command=self.load_recovery).pack(anchor="w")
         ttk.Label(self.recovery_page,text="Select unavailable roots to simulate recovery availability (Ctrl/Shift for multiple).",wraplength=680).pack(anchor="w",pady=(10,5))
-        self.roots=tk.Listbox(self.recovery_page,selectmode="extended",exportselection=False,height=5)
+        self.roots=tk.Listbox(self.recovery_page,selectmode="extended",exportselection=False,height=4)
         self.roots.pack(fill="x")
         self.roots.bind("<<ListboxSelect>>",lambda _:self.update_recovery())
         self.recovery_text=tk.StringVar()
@@ -49,6 +49,8 @@ class CaseControls:
         self.recovery_table=ttk.Treeview(self.recovery_page,columns=("account","status"),show="headings")
         self.recovery_table.heading("account",text="Modeled account")
         self.recovery_table.heading("status",text="Recovery availability")
+        self.recovery_table.tag_configure("available",foreground="#116B70")
+        self.recovery_table.tag_configure("unresolved",foreground="#8C491A")
         self.recovery_table.pack(fill="both",expand=True)
         ttk.Label(self.report_page,text="Deterministic evidence brief · no AI or external service",style="Muted.TLabel").pack(anchor="w")
         self.brief=tk.Text(self.report_page,wrap="word",height=12,bg="white",relief="flat",padx=12,pady=12)
@@ -115,9 +117,9 @@ class CaseControls:
         self.recovery_text.set(f"{len(result['recoverable'])} modeled recoverable | {len(result['unresolved'])} unresolved\n{result['limitation']}")
         self.recovery_table.delete(*self.recovery_table.get_children())
         for name in result["recoverable"]:
-            self.recovery_table.insert("","end",values=(name,"Available in model"))
+            self.recovery_table.insert("","end",values=(name,"Available in model"),tags=("available",))
         for name in result["unresolved"]:
-            self.recovery_table.insert("","end",values=(name,"Unresolved in model"))
+            self.recovery_table.insert("","end",values=(name,"Unresolved in model"),tags=("unresolved",))
 
     def _load_part(self,key,validate):
         path=filedialog.askopenfilename(parent=self.root,filetypes=[("JSON summary","*.json")])
@@ -166,11 +168,12 @@ class CaseControls:
         except (OSError,ValueError,TypeError):
             self.case_status.set("Archive could not be opened; current case unchanged.")
             return
-        self.clear()
-        self.model=model
-        self.show_events(model["events"],"Restored case")
-        self.update_case_views()
-        self.case_status.set("Authenticated encrypted snapshot opened. Imported claims remain unverified.")
+        def restore():
+            self.clear()
+            self.model=model
+            self.show_events(model["events"],"Restored case")
+            self.case_status.set("Authenticated encrypted snapshot opened. Imported claims remain unverified.")
+        self.confirm_replace(restore)
 
     def export_summary(self):
         path=filedialog.asksaveasfilename(parent=self.root,defaultextension=".json",filetypes=[("Aggregate report","*.json")])
