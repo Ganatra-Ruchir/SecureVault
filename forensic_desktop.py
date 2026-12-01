@@ -3,6 +3,7 @@ import argparse
 import json
 from research_view import ResearchView
 from casebook_view import CasebookView
+from integrity_view import IntegrityView
 import tkinter as tk
 from case_ui import CaseControls
 from case_intelligence import synthetic_flows, synthetic_recovery
@@ -130,9 +131,11 @@ class Workbench(CaseControls):
         self.tabs.add(self.research.frame,text="Research")
         self.casebook=CasebookView(self)
         self.tabs.insert(0,self.casebook.frame,text="Casebook")
+        self.integrity=IntegrityView(self.tabs)
+        self.tabs.insert(0,self.integrity.frame,text="Integrity")
         self.tabs.enable_traversal()
         self.clear()
-        self.tabs.select(self.casebook.frame)
+        self.tabs.select(self.integrity.frame)
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def clear(self):
@@ -164,6 +167,8 @@ class Workbench(CaseControls):
         action()
 
     def close(self):
+        if (self.integrity.approved or self.integrity.observed) and not messagebox.askyesno("Close integrity workspace?","Unsaved integrity observations and baseline will be discarded.",parent=self.root):
+            return
         self.confirm_replace(self.root.destroy)
 
     def demo(self):

@@ -166,3 +166,35 @@ class WorkbenchTests(unittest.TestCase):
                 self.assertEqual(len(app.model["events"]),5)
             finally:
                 root.destroy()
+
+    def test_document_integrity_workflow(self):
+        import tkinter as tk
+        from forensic_desktop import Workbench
+        from PIL import ImageGrab
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            try:
+                app=Workbench(root)
+                view=app.integrity
+                p=Path(tmp)/"policy.txt"
+                p.write_text("approved synthetic policy")
+                with patch("integrity_view.simpledialog.askstring",return_value="policy-01"),patch("integrity_view.filedialog.askopenfilename",return_value=str(p)):
+                    view.select()
+                with patch("integrity_view.messagebox.askyesno",return_value=True):
+                    view.capture()
+                self.assertEqual([v.get() for v in view.metrics],["0","0","1","0"])
+                p.write_text("revised synthetic policy")
+                with patch("integrity_view.simpledialog.askstring",return_value="policy-01"),patch("integrity_view.filedialog.askopenfilename",return_value=str(p)):
+                    view.select()
+                self.assertEqual([v.get() for v in view.metrics],["0","1","0","0"])
+                self.assertEqual(len(view.tree.get_children()),1)
+                root.geometry("820x620")
+                app.tabs.select(view.frame)
+                root.update()
+                self.assertTrue(view.tree.bbox(view.tree.get_children()[0]))
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"svx-integrity-compact.png")
+            finally:
+                root.destroy()
