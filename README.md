@@ -112,3 +112,14 @@ requires a new filename. It copies authenticated ciphertext without replacing
 existing files. To test recovery, open the backup as a separate vault using
 the same master password. Original legacy files still require manual paired
 ciphertext/salt backups. Do not back up into a public or synced folder.
+
+### Workspace refinement
+
+Clickable All / Review / Short / Reused indicators filter the same library.
+Review counts the union; short and reused can overlap. Search matches service
+and category; the category selector combines with the active health filter.
+Categories are encrypted with the rest of the entry; existing records without
+categories remain readable. Service names are fixed during edits; use New to
+create another entry. The locked screen has an opt-in, finite decorative
+animation; the unlocked workspace has no ambient motion. Ctrl+F focuses
+search and Ctrl+L locks. CI captures only synthetic screenshots.

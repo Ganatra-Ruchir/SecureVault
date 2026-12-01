@@ -38,6 +38,19 @@ class DesktopTests(unittest.TestCase):
                 with patch("desktop.filedialog.asksaveasfilename",return_value=str(backup)):
                     app.backup()
                 self.assertEqual(backup.read_bytes(),vault.vault_file.read_bytes())
+                vault.add_password("second.invalid","demo","short",category="Work")
+                vault.add_password("third.invalid","demo","short",category="Work")
+                app.refresh()
+                app.set_filter("Review")
+                self.assertEqual(len(app.tree.get_children()),2)
+                app.set_filter("Reused")
+                self.assertEqual(len(app.tree.get_children()),2)
+                app.set_filter("All")
+                app.category_filter.set("Work")
+                app.refresh()
+                self.assertEqual(len(app.tree.get_children()),2)
+                app.category_filter.set("All categories")
+                app.refresh()
                 app.search.set("notfound")
                 self.assertEqual(len(app.tree.get_children()),0)
                 app.search.set("example")
@@ -62,5 +75,48 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(vault.get_password("example.invalid")["password"],secret)
                 app.lock_screen()
                 self.assertFalse(vault.is_unlocked)
+            finally:
+                app.close()
+
+    def test_render_and_layout_synthetic(self):
+        import tkinter as tk
+        from desktop import Desktop
+        from PIL import ImageGrab
+        with tempfile.TemporaryDirectory() as tmp:
+            root=tk.Tk()
+            vault=SecureVault(Path(tmp)/"demo.enc")
+            app=Desktop(root,vault)
+            try:
+                root.update()
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(parents=True,exist_ok=True)
+                def capture(name):
+                    root.update_idletasks()
+                    root.update()
+                    x,y=root.winfo_rootx(),root.winfo_rooty()
+                    ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/name)
+                capture("locked.png")
+                password="synthetic master password"
+                app.master.set(password)
+                app.confirm.set(password)
+                app.unlock()
+                vault.add_password("Notes.example","demo","synthetic-long-unique-entry",category="Personal")
+                vault.add_password("Mail.example","demo","short",category="Work")
+                vault.add_password("Calendar.example","demo","short",category="Work")
+                app.refresh()
+                capture("workspace.png")
+                for width,height in ((800,650),(1120,760)):
+                    root.geometry(f"{width}x{height}")
+                    root.update()
+                    self.assertGreater(app.tree.winfo_width(),100)
+                    self.assertGreater(app.password_field.winfo_width(),100)
+                    self.assertLessEqual(app.password_field.winfo_rootx()+app.password_field.winfo_width(),root.winfo_rootx()+root.winfo_width())
+                    self.assertLessEqual(app.password_field.winfo_rooty()+app.password_field.winfo_height(),root.winfo_rooty()+root.winfo_height())
+                root.geometry("800x650")
+                capture("compact.png")
+                app.lock_screen()
+                self.assertFalse(vault.is_unlocked)
+                self.assertEqual(app.visible,{})
+                self.assertIsNone(app.password)
             finally:
                 app.close()

@@ -105,6 +105,18 @@ class VaultTests(unittest.TestCase):
         self.assertFalse(Path("vault.salt").exists())
         self.assertEqual(self.path.read_bytes(), b"legacy damaged ciphertext")
 
+    def test_category_persists_and_cli_edits_preserve_metadata(self):
+        self.populate()
+        self.vault.add_password("example.invalid", "demo", "synthetic", category="Personal")
+        added = self.vault.get_password("example.invalid")["added"]
+        self.vault.add_password("example.invalid", "changed", "synthetic-new")
+        self.vault.lock()
+        self.assertTrue(self.vault.unlock(self.password))
+        self.assertEqual(self.vault.get_password("example.invalid")["category"], "Personal")
+        self.assertEqual(self.vault.get_password("example.invalid")["added"], added)
+        with self.assertRaises(ValueError):
+            self.vault.add_password("invalid", "demo", "synthetic", category="x"*81)
+
     def test_backup_is_exact_encrypted_copy_and_never_overwrites(self):
         self.populate()
         backup = Path("backup.enc")

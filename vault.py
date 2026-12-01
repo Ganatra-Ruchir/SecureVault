@@ -45,6 +45,8 @@ def _validate(data):
             raise ValueError("Invalid credential record")
         if not all(isinstance(entry.get(key), str) for key in ("username", "password", "added")):
             raise ValueError("Invalid credential fields")
+        if "category" in entry and not isinstance(entry["category"], str):
+            raise ValueError("Invalid category")
     return data
 
 
@@ -209,16 +211,22 @@ class SecureVault:
     def save(self):
         self._persist(self._data)
 
-    def add_password(self, service: str, username: str, password: str):
+    def add_password(self, service: str, username: str, password: str, *, category=None):
         self._require_unlocked()
         if not all(isinstance(value, str) for value in (service, username, password)):
             raise TypeError("Credential fields must be text")
         if not service.strip() or not password:
             raise ValueError("Service and password are required")
+        if category is not None and (not isinstance(category, str) or len(category) > 80):
+            raise ValueError("Category must be text of at most 80 characters")
         candidate = copy.deepcopy(self._data)
-        candidate["passwords"][service] = {
-            "username": username, "password": password, "added": _now()
-        }
+        # Preserve unknown metadata and original creation date on edits.
+        entry = candidate["passwords"].get(service, {}).copy()
+        entry.setdefault("added", _now())
+        entry.update(username=username, password=password)
+        if category is not None:
+            entry["category"] = category.strip()
+        candidate["passwords"][service] = entry
         self._persist(candidate)
 
     def get_password(self, service: str):
