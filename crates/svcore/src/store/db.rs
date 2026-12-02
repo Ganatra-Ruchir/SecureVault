@@ -2,7 +2,7 @@
 //! No automatic migrations, device unlock, external rollback witness or blob store.
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use zeroize::Zeroizing;
-use crate::keystone::{self, record::{self, Context}};
+use crate::keystone::{self, record::{self, Context}, keys::Collection};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
@@ -84,6 +84,23 @@ impl Store {
         if changed != 1 { return Err(Error::Conflict); }
         tx.commit()?;
         Ok(())
+    }
+
+    /// Return untrusted metadata for at most 100 records. A caller must
+    /// authenticate each selected record with get() before displaying content.
+    pub fn list_contexts(&self, collection: Collection, after: Option<[u8;16]>, limit: usize) -> Result<Vec<Context>,Error> {
+        if !(1..=100).contains(&limit){return Err(Error::InvalidRevision);}
+        let cursor=after.as_ref().map(|a| &a[..]);
+        let mut stmt=self.db.prepare("SELECT record_id,kind,schema_version,revision FROM guardian_records_v1 WHERE vault_id=?1 AND collection=?2 AND (?3 IS NULL OR record_id>?3) AND length(record_id)=16 ORDER BY record_id LIMIT ?4")?;
+        let rows=stmt.query_map(params![&self.vault_id[..],collection.code(),cursor,limit as i64],|r|Ok((r.get::<_,Vec<u8>>(0)?,r.get::<_,u16>(1)?,r.get::<_,u16>(2)?,r.get::<_,i64>(3)?)))?;
+        let mut out=Vec::new();
+        for row in rows {
+            let (id,kind,schema,revision)=row?;
+            if kind==0 || schema==0 || revision<=0 {return Err(Error::InvalidRevision);}
+            let record_id=id.try_into().map_err(|_|Error::InvalidRevision)?;
+            out.push(Context{vault_id:self.vault_id,record_id,collection,kind,schema,revision:revision as u64});
+        }
+        Ok(out)
     }
 
     /// Read and authenticate the caller's exact expected record context.

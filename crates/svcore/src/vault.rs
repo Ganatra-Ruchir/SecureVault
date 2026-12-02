@@ -5,7 +5,7 @@ use crate::{keystone::{self, kdf::{Profile, derive_wrapping_key}, keys::{new_vau
 
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Error {
-    AlreadyInitialized, InvalidHeader, Database, Crypto(keystone::Error), Store(db::Error),
+    AlreadyInitialized, InvalidHeader, InvalidCredential, Database, Crypto(keystone::Error), Store(db::Error),
 }
 impl From<rusqlite::Error> for Error { fn from(_:rusqlite::Error)->Self {Self::Database} }
 impl From<keystone::Error> for Error { fn from(e:keystone::Error)->Self {Self::Crypto(e)} }
@@ -75,6 +75,11 @@ impl Vault {
         let c=Context{revision:previous.revision.checked_add(1).ok_or(db::Error::InvalidRevision)?,..*previous};
         self.store.put(&self.key,&c,Some(previous.revision),plaintext)?;
         Ok(c)
+    }
+
+    /// Candidate metadata only. Authenticate individual records before use.
+    pub fn list(&self,collection:Collection,after:Option<[u8;16]>,limit:usize)->Result<Vec<Context>,Error>{
+        Ok(self.store.list_contexts(collection,after,limit)?)
     }
 
     pub fn read(&self,context:&Context)->Result<Zeroizing<Vec<u8>>,Error>{

@@ -4,3 +4,4 @@ pub mod keystone;
 pub mod store;
 pub mod vault;
 pub mod totp;
+pub mod credential;

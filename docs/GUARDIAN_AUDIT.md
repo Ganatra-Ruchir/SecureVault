@@ -22,7 +22,7 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W09 | Emergency access | Open | Reviewed threshold recovery, stock-age interop and trustee drills |
 | W10 | Hard-link publication on USB | Separate | PR #20 is open; real FAT32/exFAT/SMB failure and crash tests required |
 | W11 | Whole-file memory limits | Open | Streaming authenticated blobs, bounded memory and interrupted writes |
-| W12 | One entry per service | Open | UUID item schema, migrations, multi-account preservation |
+| W12 | One entry per service | Partial | UUID item schema, migrations, multi-account preservation |
 | W13 | No browser/phone autofill | Open | Exact-origin consented native messaging and platform tests |
 | W14 | Password health | Open | Guessability, privacy-preserving breach checks, 2FA coverage |
 | W15 | Passphrase list unavailable | Open | Licensed bundled verified list and entropy tests |
@@ -69,7 +69,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F09 APK inspection | Open |
 | F10 Signed offline threat packs | Open |
 | F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
-| F12 Autofill | Open |
+| F12 Autofill | Partial: exact HTTPS origin matching only; browser/native messaging and consent UI not implemented |
 | F13 Passkeys/TOTP/import | Partial: RFC 6238 native TOTP core and Appendix B test vectors; provisioning UI, secure seed storage, passkeys and import/export pending |
 | F14 Password health | Open |
 | F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
@@ -104,3 +104,5 @@ Manual desktop controls in message review are prototypes. They never launch a pa
 
 ## Fourth slice — native lifecycle and authentication
 Explicit create/open APIs, authenticated wrapped-key header, random UUID v4 record IDs, per-record updates and consuming lock. No automatic creation on open. RFC 6238 TOTP code generation with SHA-1/256/512 and standard test vectors. These are native library prototypes, not yet a user-facing vault or a hardware-backed authenticator. No legacy conversion or production claims. CI must validate this exact revision.
+
+Native typed login records now preserve multiple accounts for one service via UUIDs, with bounded metadata pagination and explicit authentication before reading credentials. HTTPS origin matching is conservative, exact and local; it is not autofill or a browser extension. No plaintext serialization is written to disk by the native vault API. Returned decrypted strings are zeroized on drop, but temporary library/compiler copies cannot be ruled out.
