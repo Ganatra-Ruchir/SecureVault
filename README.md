@@ -251,3 +251,4 @@ creates a separate authenticated Argon2id-derived Fernet vault. Original and
 legacy salt are preserved. SV2 remains the default creation format; SV3
 requires a compatible build. Never delete the original before verifying and
 backing up the new copy.
+The locked desktop screen for an existing vault also provides **Create upgraded vault copy**. The source is never replaced.

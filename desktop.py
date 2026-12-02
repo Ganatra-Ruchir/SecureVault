@@ -183,6 +183,8 @@ class Desktop:
             confirmation.bind("<Return>",lambda _: self.unlock())
         ttk.Button(form,text="Create vault" if self.creating else "Open vault",style="Primary.TButton",command=self.unlock).pack(fill="x",pady=(8,0))
         ttk.Button(form,text="Verify or recover backup",command=self.recover_backup).pack(fill="x",pady=(5,0))
+        if self.opened_existing:
+            ttk.Button(form,text="Create upgraded vault copy",command=self.migrate_copy).pack(fill="x",pady=(5,0))
         ttk.Label(form,textvariable=self.status,wraplength=280).pack(anchor="w",pady=8)
         ttk.Checkbutton(form,text="Optional lock artwork animation",variable=self.motion,
                         command=lambda: (self.cancel_timer("animation_timer"),self.animate_art(art))).pack(anchor="w")
@@ -467,6 +469,32 @@ class Desktop:
             del current,new,confirm
         self.lock_screen()
         self.status.set("Password changed. Open with the new password and create a new backup.")
+
+    def migrate_copy(self):
+        if self.vault.is_unlocked or not self.opened_existing:
+            return
+        if not messagebox.askyesno("Create separate upgraded copy?","Create an Argon2id SV3 encrypted copy of the selected vault. Original remains unchanged. Older versions cannot open the new format. Keep the original and its passphrase.",parent=self.root):
+            return
+        target=filedialog.asksaveasfilename(parent=self.root,title="Choose a new upgraded vault filename",defaultextension=".enc",filetypes=[("Encrypted vault","*.enc")])
+        if not target:
+            return
+        current=simpledialog.askstring("Authenticate source","Existing master passphrase",show="*",parent=self.root)
+        if current is None:
+            return
+        new=simpledialog.askstring("Protect new copy","New passphrase (15–1024 characters)",show="*",parent=self.root)
+        if new is None:
+            return
+        confirm=simpledialog.askstring("Confirm","Repeat new passphrase",show="*",parent=self.root)
+        if new!=confirm:
+            self.status.set("Passphrases did not match.")
+            return
+        try:
+            result=SecureVault.migrate_copy(self.vault.vault_file,target,current,new,legacy_salt_file=self.vault.salt_file)
+            self.status.set(f"Upgraded copy verified: {result['entry_count']} entries. Original unchanged. Open the new file separately.")
+        except (OSError,ValueError,TypeError,RuntimeError):
+            self.status.set("Upgrade not verified. Keep the original; inspect any new output.")
+        finally:
+            del current,new,confirm
 
     def recover_backup(self):
         # Available only on the locked screen. Never open an active vault

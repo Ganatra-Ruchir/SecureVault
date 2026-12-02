@@ -239,3 +239,29 @@ class DesktopTests(unittest.TestCase):
                 self.assertFalse(missing.exists())
             finally:
                 app.close()
+
+    def test_locked_screen_sv3_copy_migration(self):
+        import tkinter as tk
+        from desktop import Desktop
+        from vault import MAGIC_V3
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)
+            source,target=p/"original.enc",p/"upgraded.enc"
+            vault=SecureVault(source)
+            old,new="synthetic source passphrase","synthetic upgraded passphrase"
+            self.assertTrue(vault.unlock(old))
+            vault.add_password("synthetic.invalid","demo","test-only")
+            before=source.read_bytes()
+            vault.lock()
+            root=tk.Tk()
+            app=Desktop(root,vault)
+            try:
+                with patch("desktop.messagebox.askyesno",return_value=True),patch("desktop.filedialog.asksaveasfilename",return_value=str(target)),patch("desktop.simpledialog.askstring",side_effect=[old,new,new]):
+                    app.migrate_copy()
+                self.assertIn("Upgraded copy verified",app.status.get())
+                self.assertEqual(source.read_bytes(),before)
+                self.assertFalse(vault.is_unlocked)
+                self.assertTrue(target.read_bytes().startswith(MAGIC_V3))
+                self.assertTrue(SecureVault(target).unlock(new,create=False))
+            finally:
+                app.close()

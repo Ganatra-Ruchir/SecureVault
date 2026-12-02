@@ -82,3 +82,5 @@ restore and rotation without downgrade. Older builds cannot read SV3.
 No automatic migration, hardware-backed key isolation, process broker,
 streaming storage or independent cryptographic audit is claimed.
 Reference: https://www.rfc-editor.org/rfc/rfc9106.html
+The existing-vault locked screen offers the same explicit copy migration.
+Unsupported Argon2id or insufficient KDF memory produces a controlled error.

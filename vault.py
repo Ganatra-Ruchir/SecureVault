@@ -154,8 +154,11 @@ class SecureVault:
                 raise ValueError("Invalid SV3 salt")
             # RFC 9106 second recommended profile. Fixed version parameters;
             # never trust file-supplied memory or work factors.
-            key=Argon2id(salt=salt,length=32,iterations=3,lanes=4,
-                         memory_cost=64*1024,ad=b"SecureVault-SV3").derive(password.encode("utf8"))
+            try:
+                key=Argon2id(salt=salt,length=32,iterations=3,lanes=4,
+                             memory_cost=64*1024,ad=b"SecureVault-SV3").derive(password.encode("utf8"))
+            except (UnsupportedAlgorithm,MemoryError) as exc:
+                raise ValueError("SV3 derivation unavailable on this device") from exc
             return Fernet(base64.urlsafe_b64encode(key))
         if prefix.startswith(MAGIC):
             salt=prefix[len(MAGIC):]
