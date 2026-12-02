@@ -83,7 +83,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F23 SIM-swap warning | Open |
 | F24 Posture | Open for expanded audit scope |
 | F25 Hardening recipes | Open |
-| F26 Additional hardening capability | Open; see source audit |
+| F26 Next-best-action engine | Open; transparent graph/posture/breach prioritization and measured risk reduction required |
 | F27 Family guardian | Open |
 | F28 Encrypted sync | Open |
 | F29 Verifiable releases | Open |
