@@ -69,7 +69,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F09 APK inspection | Partial: bounded ZIP/static manifest inspection; real APK binary manifest/signature verification pending |
 | F10 Signed offline threat packs | Partial: detached Ed25519 verification, expiry and trusted version floor; no distribution or persistent witness |
 | F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
-| F12 Autofill | Partial: native exact origin matching and manual MV3 origin comparison; no autofill or native messaging |
+| F12 Autofill | Partial: native exact origin matching and one-time user-entered MV3 fill; no automated vault autofill or native messaging |
 | F13 Passkeys/TOTP/import | Partial: RFC 6238 native TOTP core and Appendix B test vectors; provisioning UI, secure seed storage, passkeys and import/export pending |
 | F14 Password health | Partial: offline length, reuse and small obvious-pattern list; no guessability or breach corpus |
 | F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
@@ -124,3 +124,5 @@ Platform build checks have been added for Tauri, Android, browser syntax and sto
 ## Latest remaining-capability batch
 
 Static APK inspector, image redaction and watermark, signed external checkpoint comparisons, conflict-preserving snapshot decisions, separate 2-of-3 encrypted backup recovery, offline transformer training entry point, Android localized UI and explicit payment warning. None is a substitute for the complete release gates. Training requires a licensed authorized dataset and local model checkpoint; no training or independent evaluation claimed. Android uses manual user-initiated review, not payment interception. No hardware-backed unlock, passkey provider, automated vault autofill, production signing, complete legacy migration or external audit is claimed. UI translations are unreviewed drafts. The optional recovery/masking test job requires the documented dependencies. Tauri icon added; Android SDK lookup fixed after observed CI failures.
+
+Browser preview now includes an explicit, top-frame, same-origin form fill for manually entered synthetic credentials; it does not retrieve vault entries or submit forms. Page scripts can observe filled values. Android adds a hardware-backed biometric key wrapping API requiring strong biometrics per use, with no vault integration or verified device execution. Passkey provider, automatic payment interception and production deployment remain open.

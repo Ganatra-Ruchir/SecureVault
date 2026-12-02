@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "Guardian Origin Check",
   "version": "0.1.0",
-  "description": "Compare the active page with an expected HTTPS origin. No autofill, browsing history or network requests.",
+  "description": "Compare an HTTPS origin and explicitly fill a selected login form. No background collection or network requests.",
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "scripting"
   ],
   "action": {
     "default_popup": "popup.html"
