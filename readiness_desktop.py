@@ -3,6 +3,7 @@ import argparse
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from readiness import SCENARIOS,checklist,export_plan
+from ready_checks_view import Checks
 
 BG="#F7F7F3"
 INK="#20342F"
@@ -44,6 +45,7 @@ class Ready:
         footer.pack(side="bottom",fill="x",pady=(8,0))
         ttk.Button(footer,text="Export blank action plan",command=self.export).pack(side="left")
         ttk.Button(footer,text="Reset checklist",command=self.reset).pack(side="right")
+        ttk.Button(footer,text="Verify a safety step",command=self.open_checks).pack(side="left",padx=6)
         self.status=tk.StringVar(value="Offline. Checkmarks stay in this session; no secrets or account details requested.")
         ttk.Label(shell,textvariable=self.status,wraplength=680,style="Muted.TLabel").pack(side="bottom",fill="x",pady=(4,0))
         main=ttk.Frame(shell)
@@ -64,6 +66,12 @@ class Ready:
         self.detail.pack(fill="both",expand=True)
         self.detail.configure(state="disabled")
         self.render()
+
+    def open_checks(self):
+        if getattr(self,'checks',None) is not None and self.checks.window.winfo_exists():
+            self.checks.window.lift()
+            return
+        self.checks=Checks(self.root)
 
     def switch(self):
         self.scenario=list(SCENARIOS)[self.picker.current()]

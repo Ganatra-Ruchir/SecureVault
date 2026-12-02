@@ -45,3 +45,31 @@ class ReadyDesktopTests(unittest.TestCase):
             ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"ready-compact.png")
         finally:
             root.destroy()
+
+    def test_verification_window_restore_and_policy(self):
+        import tkinter as tk
+        import shutil
+        from readiness_desktop import Ready
+        root=tk.Tk()
+        try:
+            app=Ready(root)
+            app.open_checks()
+            view=app.checks
+            with tempfile.TemporaryDirectory() as tmp:
+                p=Path(tmp)/"practice.txt"
+                q=Path(tmp)/"copy.txt"
+                with patch("ready_checks_view.filedialog.asksaveasfilename",return_value=str(p)):
+                    view.create()
+                self.assertIn("created",view.drill_status.get())
+                shutil.copyfile(p,q)
+                with patch("ready_checks_view.filedialog.askopenfilename",return_value=str(q)):
+                    view.verify()
+                self.assertIn("VERIFIED",view.drill_status.get())
+                self.assertIn("0 of 6",app.count.get())
+                with patch("ready_checks_view.lock_policy",return_value={"status":"configured","seconds":60}):
+                    view.policy()
+                self.assertIn("60 seconds",view.policy_status.get())
+                root.update()
+                self.assertTrue(view.verify_button.winfo_ismapped())
+        finally:
+            root.destroy()
