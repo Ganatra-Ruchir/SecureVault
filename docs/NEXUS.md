@@ -67,3 +67,19 @@ Local storage must support hard-link no-clobber publication. A failed readback
 can leave a new output; inspect before retrying. Memory is not securely wiped;
 OS swap, backups and filesystem permissions are outside the guarantee.
 Independent audit and user trials remain outstanding.
+
+## Portable emergency document kit
+
+Choose Safe → Emergency kit. Explicitly select 1–30 documents (16 MiB each,
+32 MiB combined). A single independent passphrase protects the authenticated
+archive. Portable numbered filenames are sanitized and stored only inside
+the encrypted archive. Verify authenticates all records and shows names and
+sizes without writing plaintext. Recover all authenticates the entire archive
+before creating a fresh directory in a chosen private parent, never overwrites
+or automatically opens a file. Recovery is not transactional across files:
+partial failures report the count verified and the new plaintext folder.
+Passphrase rotation creates a new envelope; old copies remain usable with
+old passphrases. Keep the original kit and passphrase separately. Memory,
+filesystem permissions, OS backups and malicious local filesystem races are
+outside the guarantee. No independent audit, authenticity signature or
+complete-backup assurance.

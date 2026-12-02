@@ -137,3 +137,41 @@ class NexusDesktopTests(unittest.TestCase):
                 ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"nexus-document-safe.png")
         finally:
             root.destroy()
+
+    def test_emergency_kit_workflow(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        from PIL import ImageGrab
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.document_safe.open_kit()
+            kit=app.document_safe.kit
+            with tempfile.TemporaryDirectory() as tmp:
+                base=Path(tmp)
+                a,b=base/"one.txt",base/"two.txt"
+                a.write_bytes(b"synthetic one")
+                b.write_bytes(b"synthetic two")
+                archive=base/"kit.svxk"
+                password="synthetic emergency phrase"
+                with patch("emergency_kit_view.filedialog.askopenfilenames",return_value=(str(a),str(b))),patch("emergency_kit_view.filedialog.asksaveasfilename",return_value=str(archive)),patch("emergency_kit_view.simpledialog.askstring",side_effect=[password,password]):
+                    kit.create()
+                self.assertIn("2 documents",kit.status.get())
+                with patch("emergency_kit_view.filedialog.askopenfilename",return_value=str(archive)),patch("emergency_kit_view.simpledialog.askstring",return_value=password):
+                    kit.verify()
+                self.assertEqual(len(kit.tree.get_children()),2)
+                root.update()
+                self.assertTrue(kit.tree.bbox(kit.tree.get_children()[0]))
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                w=kit.window
+                x,y=w.winfo_rootx(),w.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+w.winfo_width(),y+w.winfo_height())).save(out/"nexus-emergency-kit.png")
+                with patch("emergency_kit_view.filedialog.askopenfilename",return_value=str(archive)),patch("emergency_kit_view.filedialog.askdirectory",return_value=str(base)),patch("emergency_kit_view.messagebox.askyesno",return_value=True),patch("emergency_kit_view.simpledialog.askstring",return_value=password):
+                    kit.recover()
+                self.assertIn("2/2",kit.status.get())
+                folder=next(base.glob("SecureVault-recovered-*"))
+                self.assertEqual((folder/"01-one.txt").read_bytes(),a.read_bytes())
+                self.assertEqual((folder/"02-two.txt").read_bytes(),b.read_bytes())
+        finally:
+            root.destroy()
