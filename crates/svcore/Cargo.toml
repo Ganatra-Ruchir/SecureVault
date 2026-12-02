@@ -1,0 +1,16 @@
+[package]
+name = "svcore"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+zeroize = "1.8"
+getrandom = "0.2"
+
+[dev-dependencies]
+hex = "0.4"
