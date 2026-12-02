@@ -104,3 +104,36 @@ class NexusDesktopTests(unittest.TestCase):
                 ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"nexus-history.png")
         finally:
             root.destroy()
+
+    def test_document_safe_end_to_end(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.home_buttons[5].invoke()
+            self.assertEqual(app.tabs.select(),str(app.pages["documents"]))
+            view=app.document_safe
+            with tempfile.TemporaryDirectory() as tmp:
+                base=Path(tmp)
+                source,archive,target=base/"sample.txt",base/"copy.svxd",base/"restored.txt"
+                source.write_bytes(b"synthetic private file")
+                password="synthetic document phrase"
+                with patch("document_safe_view.filedialog.askopenfilename",return_value=str(source)),patch("document_safe_view.filedialog.asksaveasfilename",return_value=str(archive)),patch("document_safe_view.simpledialog.askstring",side_effect=[password,password]):
+                    view.protect()
+                self.assertIn("readback verified",view.status.get())
+                with patch("document_safe_view.filedialog.askopenfilename",return_value=str(archive)),patch("document_safe_view.simpledialog.askstring",return_value=password):
+                    view.verify()
+                self.assertIn("Authenticated",view.status.get())
+                with patch("document_safe_view.filedialog.askopenfilename",return_value=str(archive)),patch("document_safe_view.filedialog.asksaveasfilename",return_value=str(target)),patch("document_safe_view.messagebox.askyesno",return_value=True),patch("document_safe_view.simpledialog.askstring",return_value=password):
+                    view.recover()
+                self.assertEqual(target.read_bytes(),source.read_bytes())
+                root.geometry("780x620")
+                root.update()
+                from PIL import ImageGrab
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"nexus-document-safe.png")
+        finally:
+            root.destroy()

@@ -52,3 +52,18 @@ A match establishes selected bytes only, not backup provider origin or safety.
 Compact home layout uses a shared status/action row per card and shorter
 navigation spacing. Regression tests require full requested button height.
 History shows warning-sign counts as self-reported observations.
+
+## Document safe
+
+Protect a single explicitly selected document up to 16 MiB in a new SVXFILE1
+envelope. An independent passphrase derives the Fernet key with a random salt
+using existing PBKDF2-HMAC-SHA256 parameters. Authentication and an encrypted
+size/digest header are checked before recovery. No source filename or path
+stored. Verification writes no plaintext. Recovery requires a separate new
+filename and explicit acknowledgement that output is plaintext. No overwrite,
+recursive scanning, automatic encryption, deletion or background operations.
+Original documents remain unchanged and unprotected by this copy operation.
+Local storage must support hard-link no-clobber publication. A failed readback
+can leave a new output; inspect before retrying. Memory is not securely wiped;
+OS swap, backups and filesystem permissions are outside the guarantee.
+Independent audit and user trials remain outstanding.

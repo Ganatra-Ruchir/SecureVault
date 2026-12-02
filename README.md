@@ -211,3 +211,8 @@ not a safety verdict. No account access or monitoring.
 Nexus History supports explicit encrypted review snapshots and a two-file
 byte comparison, with current-session observations kept separate from old
 records. No passwords, raw URLs or document fingerprints are stored in history.
+
+The Nexus Safe tab creates and verifies independent encrypted document copies
+(up to 16 MiB), and recovers to a new explicitly chosen plaintext filename.
+Originals are never replaced or removed. This is an experimental backup tool,
+not an audited encrypted filesystem.

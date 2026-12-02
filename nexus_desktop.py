@@ -11,6 +11,7 @@ from tkinter import ttk, messagebox, filedialog
 from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLAGS,FTC,PRIVACY,FIREWALL,next_actions,export_session
 
 from nexus_history_view import ReviewCycle
+from document_safe_view import DocumentSafe
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -72,7 +73,7 @@ class Nexus:
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill="both",expand=True)
         self.pages={}
-        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family"),("review","Action plan"),("history","History")):
+        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family"),("review","Action plan"),("history","History"),("documents","Safe")):
             page=ttk.Frame(self.tabs,padding=10)
             self.pages[key]=page
             self.tabs.add(page,text=title)
@@ -83,6 +84,8 @@ class Nexus:
         self.privacy()
         self.review_page()
         self.cycle=ReviewCycle(self,self.pages['history'])
+        self.document_safe=DocumentSafe(root,self.pages['documents'])
+        ttk.Button(self.pages["documents"],text="Advanced integrity and investigation",command=lambda:self.open_workspace("investigation")).pack(anchor="w",pady=6)
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def home(self):
@@ -95,11 +98,11 @@ class Nexus:
             ("03  Protect your privacy","Review permissions and household habits.",lambda:self.tabs.select(self.pages["privacy"])),
             ("04  Secure your accounts","Open your existing encrypted vault.",lambda:self.open_workspace("vault")),
             ("05  Recover from emergencies","Lost phone, account recovery and backup drill.",lambda:self.open_workspace("ready")),
-            ("06  Verify your documents","Integrity baselines and investigation casebooks.",lambda:self.open_workspace("investigation")),
+            ("06  Protect your documents","Encrypted copies and integrity reviews.",lambda:self.tabs.select(self.pages["documents"])),
         ]
         self.home_buttons=[]
         self.home_status=[]
-        self.home_status_values=("Not checked","Not checked","0/6 reviewed","Separate vault","Separate recovery","Separate integrity")
+        self.home_status_values=("Not checked","Not checked","0/6 reviewed","Separate vault","Separate recovery","Encrypted document safe")
         for i,(title,desc,fn) in enumerate(entries):
             cell=ttk.Frame(page,style="Card.TFrame",padding=6)
             cell.grid(row=i//2,column=i%2,sticky="nsew",padx=3,pady=3)
