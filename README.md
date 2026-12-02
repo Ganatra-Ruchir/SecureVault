@@ -1,4 +1,8 @@
-# SecureVault
+# SecureVault Nexus
+
+Start with `securevault-nexus` or `python nexus_desktop.py`: one local
+home screen for device review, scam awareness, privacy guidance, the encrypted
+vault, recovery drills and document integrity. [Scope](docs/NEXUS.md).
 
 An experimental local Python credential vault. No account, network service,
 browser scraping, or automatic credential collection. This is not an audited
@@ -199,3 +203,7 @@ Ready also provides explicit local checks for a harmless backup-restore
 practice file and the documented Windows inactivity-lock policy. Measured
 results are separate from self-reported checkmarks; no account access or
 claim of complete recovery.
+
+Nexus is a unified entry point, not a background security agent or audited
+antivirus. Privacy and household reviews are manual; scam indicators are
+not a safety verdict. No account access or monitoring.
