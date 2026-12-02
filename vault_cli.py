@@ -7,6 +7,7 @@ from pathlib import Path
 
 from password_generator import PasswordGenerator
 from vault import SecureVault
+from cryptography.exceptions import UnsupportedAlgorithm
 
 
 def secret(prompt):
@@ -83,7 +84,7 @@ def run(vault, read=input, hidden=secret, write=print, *, create_mode=None):
                     del passwords
                 else:
                     write("Commands: list, add, view, generate, health, rekey, lock")
-            except (ValueError, OSError, PermissionError, RuntimeError):
+            except (ValueError, OSError, PermissionError, RuntimeError, UnsupportedAlgorithm, MemoryError):
                 write("Operation failed. Vault data was not intentionally discarded.")
                 if not vault.is_unlocked:
                     return 1
@@ -100,9 +101,23 @@ def main():
     parser.add_argument("--legacy-salt", type=Path, default=Path("vault.salt"))
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--create",action="store_true",help="Create only; refuse an existing file")
-    mode.add_argument("--verify-backup",action="store_true",help="Authenticate standalone SV2 backup without opening a session")
+    mode.add_argument("--verify-backup",action="store_true",help="Authenticate standalone SV2/SV3 backup without opening a session")
     mode.add_argument("--restore-to",type=Path,help="Authenticate backup and restore to new encrypted file only")
+    mode.add_argument("--migrate-copy",type=Path,help="Authenticate and create a new Argon2id SV3 copy; preserve source")
     args = parser.parse_args()
+    if args.migrate_copy is not None:
+        try:
+            current=secret("Existing master passphrase: ")
+            new=secret("New copy passphrase: ")
+            if new!=secret("Repeat new copy passphrase: "):
+                print("Passphrases did not match.")
+                return 1
+            result=SecureVault.migrate_copy(args.vault_file,args.migrate_copy,current,new,legacy_salt_file=args.legacy_salt)
+            print(f"Verified SV3 copy: {result['entry_count']} entries. Original preserved.")
+            return 0
+        except (OSError,ValueError,RuntimeError,TypeError,UnsupportedAlgorithm,MemoryError,EOFError,KeyboardInterrupt,getpass.GetPassWarning):
+            print("Migration not verified. Keep the source; inspect any newly created copy.")
+            return 1
     if args.verify_backup or args.restore_to is not None:
         try:
             result=SecureVault.verify_backup(args.vault_file,secret("Backup master password: "),args.restore_to)
@@ -110,7 +125,7 @@ def main():
             if result["restored"]:
                 print("Restored separate encrypted copy.")
             return 0
-        except (OSError,ValueError,RuntimeError,TypeError,EOFError,KeyboardInterrupt,getpass.GetPassWarning):
+        except (OSError,ValueError,RuntimeError,TypeError,UnsupportedAlgorithm,MemoryError,EOFError,KeyboardInterrupt,getpass.GetPassWarning):
             print("Backup operation not verified. Check any new file before use.")
             return 1
     return run(SecureVault(args.vault_file, args.legacy_salt),create_mode=args.create)

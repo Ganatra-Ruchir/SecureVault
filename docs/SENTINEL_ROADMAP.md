@@ -70,3 +70,17 @@ requirements-ci.txt; security CI emits a CycloneDX runtime SBOM and a separate
 medium-severity static review report. High/high findings remain gating.
 Version pins are not hash locks. Build tools, actions, platform images,
 branch protection, signing and independent review remain outstanding.
+
+### Opt-in SV3 migration preview
+SV3 is a fixed-version Argon2id (64 MiB, 3 iterations, 4 lanes, random 16-byte
+salt, 32-byte output, fixed associated data) Fernet format. Parameters follow
+the RFC 9106 memory-constrained recommended profile. The existing cipher
+and whole-file size cap remain unchanged. CLI migration authenticates a source
+legacy/SV2/SV3 vault and publishes a new no-clobber copy only; source and
+legacy salt are preserved. SV3 supports ordinary unlock, mutation, backup,
+restore and rotation without downgrade. Older builds cannot read SV3.
+No automatic migration, hardware-backed key isolation, process broker,
+streaming storage or independent cryptographic audit is claimed.
+Reference: https://www.rfc-editor.org/rfc/rfc9106.html
+The existing-vault locked screen offers the same explicit copy migration.
+Unsupported Argon2id or insufficient KDF memory produces a controlled error.
