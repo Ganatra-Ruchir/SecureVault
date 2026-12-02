@@ -25,3 +25,6 @@ Use `python guardian_documents.py --help` with a separately obtained stock age b
 
 ## Assurance
 See GUARDIAN_AUDIT.md and KEYSTONE_SPEC.md. Build success is not an external audit. Open gates include threshold recovery, cross-device sync, secure autofill, hardware-backed unlock, full migration, actual model validation, accessibility, signing and real-device/pilot verification.
+
+## Additional previews
+Optional dependencies: requirements-guardian-preview.txt. guardian_recovery offers separate threshold backup, guardian_mask raster masking, guardian_apk limited static inspection, guardian_transfer signed manual snapshot exchange, guardian_legacy read-only authentication and encrypted preservation of legacy formats. ml/train_transformer.py requires authorized data and trusted local checkpoint. See [release gates](GUARDIAN_RELEASE_GATES.md).
