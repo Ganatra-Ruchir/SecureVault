@@ -59,7 +59,7 @@ fn run()->Result<()>{
     let args:Vec<_>=env::args_os().collect();
     let command=args.get(1).and_then(|x|x.to_str()).unwrap_or("");
     if command=="--help" || command=="help" || args.len()==1 {
-        println!("Guardian experimental local vault\nUsage: guardian <create|import-new|list|add|edit|remove|health|verify> <vault-path>\nUse synthetic data. import-new reads a bounded JSON array from stdin; no secrets in command arguments.");return Ok(());
+        println!("Guardian experimental local vault\nUsage: guardian <create|import-new|list|add|edit|remove|reveal|health|verify> <vault-path>\nUse synthetic data. import-new reads a bounded JSON array from stdin; no secrets in command arguments.");return Ok(());
     }
     if args.len()!=3{return Err("Expected command and vault path.".into());}
     let path=Path::new(&args[2]);
@@ -94,12 +94,15 @@ fn run()->Result<()>{
             vault.add_login(&item).map_err(fail)?;
             println!("Encrypted login added.");
         }
-        "edit"|"remove"=>{
+        "edit"|"remove"|"reveal"=>{
             let items=all_logins(&vault)?;
             for (i,(_,item)) in items.iter().enumerate(){println!("{}: {:?}",i+1,item.label);}
             let index:usize=prompt("Select record number")?.parse().map_err(fail)?;
             let (ctx,old)=items.get(index.checked_sub(1).ok_or("Invalid record")?).ok_or("Invalid record")?;
-            if command=="remove"{
+            if command=="reveal"{
+                if !io::stdout().is_terminal(){return Err("Password reveal requires a local terminal.".into());}
+                if prompt("Password will remain in terminal scrollback. Type REVEAL to continue")?=="REVEAL"{println!("{:?}",old.password);}
+            }else if command=="remove"{
                 if prompt("Type DELETE to confirm")?=="DELETE"{vault.remove(ctx).map_err(fail)?;println!("Record removed (not secure physical erasure).");}
             }else{
                 let password=secret("Replacement account password: ")?;
