@@ -51,3 +51,44 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 5. Assurance: build reproducibility, authenticated releases, accessibility and external audit, independently reviewed pilot.
 
 No network is required for message review. The static brand list is limited and not an authenticity registry. URL strings are never opened. Existing encrypted formats are unchanged in this branch. Review results do not prove fraud or safety. Use synthetic data until the relevant release gates pass.
+
+## Second implementation slice — feature matrix coverage
+
+This table distinguishes working bounded prototypes from full acceptance of the 32 audit capabilities. No proposed feature is closed until its audit acceptance gate is independently demonstrated.
+
+| Feature | Status on Guardian review branch |
+|---|---|
+| F01 Check this | Partial: paste text and UPI URI; QR image, OCR, APK routing not done |
+| F02 Multilingual model | Partial: contextual rules only, no trained model |
+| F03 Explanations | Partial: fired rule categories and actions; span attribution missing |
+| F04 UPI/QR direction | Partial: strict pasted pay URI parser; QR image decoding and curated corpus missing |
+| F05 Sender authenticity | Partial: DLT-like format parser only; no authenticity or registry verification |
+| F06 Lookalike links | Partial: limited static brand and bare-link checks; PSL/UTS39 missing |
+| F07 Payment shield | Partial: manual session risk window; no Android integration |
+| F08 Call coach | Partial: five user-selected signals; no call screening |
+| F09 APK inspection | Open |
+| F10 Signed offline threat packs | Open |
+| F11 Unified vault | Open; separate durability PR #20 |
+| F12 Autofill | Open |
+| F13 Passkeys/TOTP/import | Open |
+| F14 Password health | Open |
+| F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
+| F16 Secure clipboard | Open |
+| F17 Streaming documents | Open |
+| F18 Purpose-bound ID copies | Open |
+| F19 Lifeline | Open |
+| F20 Measured drills | Open |
+| F21 Golden-hour response | Partial: user-selected offline response steps; no automatic calls or reporting |
+| F22 Evidence bundle | Open |
+| F23 SIM-swap warning | Open |
+| F24 Posture | Open for expanded audit scope |
+| F25 Hardening recipes | Open |
+| F26 Additional hardening capability | Open; see source audit |
+| F27 Family guardian | Open |
+| F28 Encrypted sync | Open |
+| F29 Verifiable releases | Open |
+| F30 Public evaluation | Partial: hashed prediction harness, fixed threshold, per-type/language aggregate metrics, average precision and ECE. No modern dataset, trained model or independent validation |
+| F31 DPDP assistant | Open |
+| F32 Accessible multilingual interface | Open |
+
+Manual desktop controls in message review are prototypes. They never launch a payment URI, listen to calls, monitor payment apps, collect account credentials or transmit data. The graph currently accepts aliases in JSON; a guided visual editor remains necessary. The prediction harness accepts pseudonymous IDs and scores only; it does not prove campaign independence or calibrate a model. All new changes require CI and review.
