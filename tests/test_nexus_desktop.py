@@ -175,3 +175,39 @@ class NexusDesktopTests(unittest.TestCase):
                 self.assertEqual((folder/"02-two.txt").read_bytes(),b.read_bytes())
         finally:
             root.destroy()
+
+    def test_recovery_rehearsal(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        from rehearsal import SCENARIOS
+        from PIL import ImageGrab
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.home_buttons[4].invoke()
+            view=app.rehearsal
+            self.assertIn("5 unknown",view.summary.get())
+            view.answers["backup"].set("yes")
+            view.answers["restore"].set("no")
+            view.refresh()
+            self.assertIn("1 reported ready",view.summary.get())
+            self.assertIn("1 practice",view.summary.get())
+            view.scenario.set(SCENARIOS["files"][0])
+            view.refresh()
+            self.assertEqual(len(view.tree.get_children()),4)
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"blank.txt"
+                with patch("rehearsal_view.filedialog.asksaveasfilename",return_value=str(path)):
+                    view.export()
+                self.assertIn("No personal answers included",path.read_text(encoding="utf8"))
+            view.reset()
+            self.assertIn("4 unknown",view.summary.get())
+            root.update()
+            self.assertTrue(view.tree.bbox(view.tree.get_children()[0]))
+            out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+            out.mkdir(exist_ok=True,parents=True)
+            w=view.window
+            x,y=w.winfo_rootx(),w.winfo_rooty()
+            ImageGrab.grab(bbox=(x,y,x+w.winfo_width(),y+w.winfo_height())).save(out/"nexus-rehearsal.png")
+        finally:
+            root.destroy()

@@ -83,3 +83,17 @@ old passphrases. Keep the original kit and passphrase separately. Memory,
 filesystem permissions, OS backups and malicious local filesystem races are
 outside the guarantee. No independent audit, authenticity signature or
 complete-backup assurance.
+
+## Personal recovery rehearsal
+
+Open Recovery rehearsal from Overview. Six generic preparedness questions
+with yes/no/unknown answers and four fixed hypothetical scenarios. Results
+separate self-reported readiness, practice needs and unknowns; they never
+verify actual account access or predict recovery. The exercise is tabletop:
+no real device loss, account logout, erase or security changes. No account
+identifiers, dependency maps or secrets. Answers remain in the window and
+are never saved. An optional blank scenario-specific practice plan includes
+no personal responses. Existing emergency response and backup practice
+remain accessible from the rehearsal window. Automated tests enumerate all
+729 answer combinations for each of four scenarios (2,916 evaluations).
+Independent usability validation remains outstanding.
