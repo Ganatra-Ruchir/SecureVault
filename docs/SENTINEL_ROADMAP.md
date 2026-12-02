@@ -58,3 +58,15 @@ available evidence sources. Evidence details show timestamp and provenance;
 exports are fixed text. No raw artifacts, arbitrary strings, secret access,
 persistence, case journal, isolated broker, or cryptographic migration yet.
 The existing history format and legacy workspace APIs are unchanged.
+
+### Case checkpoints and release evidence
+Incident cases explicitly save up to 40 coarse evidence checkpoints and
+self-reported action completions in a new authenticated encrypted file. Opening
+never mutates the live session; no raw artifacts or personal labels. This is
+not an immutable ledger or externally anchored rollback protection. Existing
+Fernet/KDF and no-clobber filesystem boundaries remain unchanged.
+CI runtime dependencies use exact observed passing versions in
+requirements-ci.txt; security CI emits a CycloneDX runtime SBOM and a separate
+medium-severity static review report. High/high findings remain gating.
+Version pins are not hash locks. Build tools, actions, platform images,
+branch protection, signing and independent review remain outstanding.

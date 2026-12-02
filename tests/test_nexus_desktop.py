@@ -256,3 +256,30 @@ class NexusDesktopTests(unittest.TestCase):
             self.assertNotEqual(app.evidence.actions()[0].id,"verify_request")
         finally:
             root.destroy()
+
+    def test_incident_case_checkpoint_workflow(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.message_result("review")
+            app.open_incident()
+            v=app.incident
+            v.new()
+            v.done["verify_request"].set(True)
+            v.capture()
+            self.assertEqual(v.case["checkpoints"][-1]["reported_done"],["verify_request"])
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"incident.svxsc"
+                password="synthetic independent case phrase"
+                with patch("sentinel_case_view.filedialog.asksaveasfilename",return_value=str(path)),patch("sentinel_case_view.simpledialog.askstring",side_effect=[password,password]):
+                    v.save()
+                self.assertFalse(v.dirty)
+                app.message_result(None)
+                with patch("sentinel_case_view.filedialog.askopenfilename",return_value=str(path)),patch("sentinel_case_view.simpledialog.askstring",return_value=password):
+                    v.open()
+                self.assertEqual(len(v.case["checkpoints"]),2)
+                self.assertNotIn("message",{r.source for r in app.evidence.records()})
+        finally:
+            root.destroy()

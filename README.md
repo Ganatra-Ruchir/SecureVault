@@ -240,3 +240,8 @@ Sentinel foundation preview: Nexus action planning now uses a shared bounded
 session evidence contract. Evidence details distinguish observed settings,
 inferred warning signs, reported responses and unknowns. No persistent case
 store or new cryptographic broker is included yet.
+
+Sentinel incident cases: capture bounded evidence checkpoints and self-reported
+follow-through, then explicitly save/open an authenticated encrypted copy.
+Historical cases never replace live observations. CI emits runtime dependency
+inventory and security reports; builds remain unsigned experimental previews.
