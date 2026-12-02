@@ -4,6 +4,7 @@ No discovery, raw contents, path retention, credential-store access or network.
 A trusted baseline must be created before the changes under review.
 """
 import hashlib
+from token_format import decrypt_canonical
 import json
 import os
 import stat
@@ -114,7 +115,7 @@ def open_baseline(path,password):
     if not raw.startswith(MAGIC) or len(raw)<=n+16:
         raise ValueError("Unsupported integrity baseline")
     try:
-        return validate_baseline(json.loads(_key(password,raw[n:n+16]).decrypt(raw[n+16:]).decode("ascii"),object_pairs_hook=_unique_object))
+        return validate_baseline(json.loads(decrypt_canonical(_key(password,raw[n:n+16]),raw[n+16:]).decode("ascii"),object_pairs_hook=_unique_object))
     except (InvalidToken,UnicodeError,RecursionError,OverflowError) as exc:
         raise ValueError("Baseline authentication failed") from exc
 

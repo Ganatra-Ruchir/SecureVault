@@ -6,6 +6,7 @@ raw evidence retention. A chain proves internal consistency, not authenticity
 of source claims or resistance to rollback of the whole archive.
 """
 import hashlib
+from token_format import decrypt_canonical
 import json
 import os
 from datetime import datetime, timezone
@@ -111,7 +112,7 @@ def open_book(path,password):
     if not blob.startswith(MAGIC) or len(blob)<=start+16:
         raise ValueError("Unsupported casebook archive")
     try:
-        raw=_key(password,blob[start:start+16]).decrypt(blob[start+16:])
+        raw=decrypt_canonical(_key(password,blob[start:start+16]),blob[start+16:])
         return validate_book(json.loads(raw.decode("ascii"),object_pairs_hook=_unique_object))
     except (InvalidToken,UnicodeError,OverflowError,RecursionError) as exc:
         raise ValueError("Casebook authentication or validation failed") from exc

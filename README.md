@@ -186,3 +186,11 @@ Open Integrity in SecureVault X to compare explicitly selected approved
 documents and backups with later copies, preserve encrypted baselines and
 export aggregate review reports. No background scanning or content retention.
 See [operational workflow](docs/INTEGRITY.md).
+
+## SecureVault Ready — for everyday users
+
+Start with `securevault-ready` (or `python readiness_desktop.py`). A separate
+plain-language guide for preparing for a digital emergency, losing a phone,
+suspected account takeover, or computer failure. Four guided checklists,
+next steps and generic printable action plans; no personal data required.
+See [scope and guidance](docs/READY.md). Checkmarks are self-reported.
