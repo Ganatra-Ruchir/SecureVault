@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk,filedialog,simpledialog,messagebox
 from document_safe import protect,verify,recover
+from emergency_kit_view import KitWindow
 
 
 class DocumentSafe:
@@ -19,9 +20,16 @@ class DocumentSafe:
             cell.pack(fill="x",pady=3)
             ttk.Button(cell,text=title,command=fn,width=25).pack(side="left",padx=(0,8))
             ttk.Label(cell,text=desc,style="Card.TLabel",wraplength=410).pack(side="left",fill="x",expand=True)
+        ttk.Button(parent,text="Emergency kit — multiple documents",command=self.open_kit).pack(anchor="w",pady=5)
         self.status=tk.StringVar(value="Choose an operation to begin.")
         ttk.Label(parent,textvariable=self.status,wraplength=650).pack(anchor="w",pady=8)
         ttk.Label(parent,text="Keep the passphrase separately. Losing it prevents recovery. Recovered files are plaintext; use a trusted private folder. This is not a malware scan or a backup of every file.",style="Muted.TLabel",wraplength=650).pack(anchor="w")
+
+    def open_kit(self):
+        if getattr(self,'kit',None) is not None and self.kit.window.winfo_exists():
+            self.kit.window.lift()
+            return
+        self.kit=KitWindow(self.root)
 
     def password(self,confirm=False):
         p=simpledialog.askstring("Document passphrase","Independent passphrase (15+ characters)",show="*",parent=self.root)

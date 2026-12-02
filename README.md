@@ -216,3 +216,8 @@ The Nexus Safe tab creates and verifies independent encrypted document copies
 (up to 16 MiB), and recovers to a new explicitly chosen plaintext filename.
 Originals are never replaced or removed. This is an experimental backup tool,
 not an audited encrypted filesystem.
+
+Emergency kit (Nexus Safe): protect up to 30 selected documents in one
+portable encrypted archive (32 MiB combined), authenticate its complete
+contents, recover to a fresh folder, or create a new passphrase-protected
+copy. Recovery output is plaintext; no original is deleted or overwritten.
