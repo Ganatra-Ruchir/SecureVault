@@ -15,7 +15,7 @@ class MessageReview:
         shell=ttk.Frame(self.window,padding=14)
         shell.pack(fill="both",expand=True)
         ttk.Label(shell,text="Understand a suspicious message",style="Section.TLabel").pack(anchor="w")
-        ttk.Label(shell,text="Paste one message you received. Remove personal details, codes and private links first. English only; nothing is sent online.",wraplength=620,style="Muted.TLabel").pack(anchor="w",pady=(0,5))
+        ttk.Label(shell,text="Paste one message you received. Remove personal details, codes and private links first. Limited English, Hindi, Gujarati and Hinglish indicators; nothing is sent online.",wraplength=620,style="Muted.TLabel").pack(anchor="w",pady=(0,5))
         self.input=tk.Text(shell,height=5,wrap="word",undo=False)
         self.input.pack(fill="x")
         actions=ttk.Frame(shell)
