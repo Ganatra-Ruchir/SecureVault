@@ -226,10 +226,11 @@ Recovery rehearsal: four tabletop emergency scenarios and six generic
 self-assessment questions. Unknowns are never treated as verified readiness.
 Export a blank practice plan; no personal answers are saved.
 
-Scam review includes an offline message explanation assistant. Fixed English
-warning categories, no message storage or safety verdict. Historical SMS spam
-benchmark reports precision, recall and false-positive rate separately; it is
-not a modern scam detection benchmark.
+Scam review includes an offline message explanation assistant. Experimental contextual English, Hindi, Gujarati and Hinglish warning
+indicators include Indian scam patterns, bare links and limited brand-domain
+checks. No message storage, link fetching or safety verdict. Historical SMS spam
+benchmark reports precision, recall, false-positive rate and Wilson intervals;
+it is not a modern scam detection benchmark. See [Guardian audit remediation](docs/GUARDIAN_AUDIT.md).
 
 Historical SMS benchmark: `python scam_benchmark.py --dataset-zip PATH` uses
 a locally acquired original UCI archive, verifies its corpus SHA-256 and
