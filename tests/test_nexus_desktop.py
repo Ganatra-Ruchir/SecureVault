@@ -211,3 +211,30 @@ class NexusDesktopTests(unittest.TestCase):
             ImageGrab.grab(bbox=(x,y,x+w.winfo_width(),y+w.winfo_height())).save(out/"nexus-rehearsal.png")
         finally:
             root.destroy()
+
+    def test_message_assistant_workflow(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        from PIL import ImageGrab
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.tabs.select(app.pages["scam"])
+            app.open_message()
+            view=app.message_review
+            view.input.insert("1.0","Unexpected request for a verification code. PRIVATE-SYNTHETIC")
+            view.run()
+            self.assertEqual(app.message_observation,"review")
+            self.assertIn("Warning signs",view.status.get())
+            self.assertNotIn("PRIVATE-SYNTHETIC",view.result.get("1.0","end"))
+            self.assertEqual(view.input.get("1.0","end-1c"),"")
+            root.update()
+            out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+            out.mkdir(exist_ok=True,parents=True)
+            w=view.window
+            x,y=w.winfo_rootx(),w.winfo_rooty()
+            ImageGrab.grab(bbox=(x,y,x+w.winfo_width(),y+w.winfo_height())).save(out/"nexus-message-review.png")
+            view.clear()
+            self.assertIsNone(app.message_observation)
+        finally:
+            root.destroy()

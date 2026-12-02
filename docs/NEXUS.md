@@ -97,3 +97,19 @@ no personal responses. Existing emergency response and backup practice
 remain accessible from the rehearsal window. Automated tests enumerate all
 729 answer combinations for each of four scenarios (2,916 evaluations).
 Independent usability validation remains outstanding.
+
+## Message review assistant
+
+Explicit single-message English review with broad consumer warning indicators,
+plain-language explanations and independent verification advice. No inbox
+access, remote model, URL visits, raw message output, or stored messages.
+Input is cleared after inspection (not secure memory erasure). Absence of
+indicators is inconclusive. Rule-based, not a trained AI. The external
+benchmark evaluates fixed rules on normalized deduplicated historical UCI
+SMS Spam Collection (Almeida and Gómez Hidalgo, 2012, DOI 10.24432/C5CC84,
+CC BY 4.0). Spam/ham is not scam/legitimate. CI downloads the fixed public
+source, records corpus SHA-256, aggregate confusion matrix, precision, recall,
+F1, false-positive rate and always-ham accuracy. No fitting or tuning and
+no message-level output. Corpus SHA-256 is pinned; an altered corpus fails closed. The same benchmark can be run without network access using --dataset-zip with the original UCI zip. Invalid inputs remain in the denominator and are counted as not flagged. Unicode NFKC/casefold applies to wording only; original URL text is parsed, up to ten links, and unreviewed additional links are explicitly noted. Near-duplicate campaign leakage is not controlled; this remains a historical rule baseline, not independent modern validation.
+No modern phishing validation or claims of fraud-detection accuracy.
+Guidance: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams

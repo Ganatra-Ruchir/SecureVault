@@ -1,0 +1,50 @@
+# SecureVault Sentinel: next-generation engineering gates
+
+Architecture decision: retain the current Python/Tkinter application until
+new interfaces, migration and recovery guarantees have been tested. Sentinel
+is a working generation name, not a released product. The supplied ChatGPT
+and Gemini reviews inform this roadmap; Gemini did not inspect the repository.
+Targets below are proposed acceptance gates, not current verified results.
+
+## Phase 0: trustworthy baseline
+- Reconcile overlapping message-review PRs #15 and #16 in #16; retain bounded
+  original URL parsing and Unicode wording normalization. Close superseded PR
+  only after the canonical implementation is reviewed.
+- Pin historical corpus content and support local aggregate-only evaluation.
+- Freeze release dependencies, require reviewed CI, add SBOM and security gates.
+- Document threat model and distribution status; no assertion of certification.
+
+## Phase 1: secure foundation
+- Versioned, typed evidence/action/case contracts; explicit consent and
+  observed/reported/inferred/unknown states. No secret collection or account
+  access. Separate raw input from retention.
+- Design a least-privilege local broker and parser isolation before migration.
+- Preserve independent existing encrypted copies; use reviewed cryptographic
+  libraries and migration tests. Do not silently replace formats or delete data.
+- Test crash recovery, storage limits and filesystem races.
+
+## Phase 2: useful decision support
+- One entry point for manual review of selected content; no automatic URL
+  navigation, inbox access, surveillance or unapproved remediation.
+- Evidence-backed plain-language action, uncertainty and optional case saving.
+- Research data governance and campaign/time disjoint evaluation before
+  model fitting. Historical SMS spam is not modern scam ground truth.
+- Measure per-language recall, FPR, calibration, coverage, and confidence
+  intervals on a locked independent set. Target recall >=90% and FPR <=1%
+  only when sufficiently supported by independent modern evidence.
+- Explore multilingual compact models only after licensing and dataset
+  provenance review; never substitute synthetic samples for external validation.
+
+## Phase 3: integrated protection and recovery
+- Explicit document/backup verification, privacy-preserving incident
+  follow-through, readable emergency plans and accessible UI.
+- Bound streaming encrypted formats, non-destructive migration, independently
+  assessed recovery drills. No automatic secrets sharing.
+- Keep recovery assistance defensive and self-assessed; do not produce
+  account-takeover or exploit paths.
+
+## Release gate
+No claim of production readiness or 9.5/10 without independent security
+review, trusted signed releases, real user outcomes and validated detection.
+Do not claim same-user malware immunity, absolute memory erasure or rollback
+detection without an external trust anchor.

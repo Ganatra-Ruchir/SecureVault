@@ -13,6 +13,7 @@ from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLA
 from nexus_history_view import ReviewCycle
 from document_safe_view import DocumentSafe
 from rehearsal_view import Rehearsal
+from scam_assistant_view import MessageReview
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -45,6 +46,7 @@ class Nexus:
         self.children={}
         self.device_observation=None
         self.link_observation=None
+        self.message_observation=None
         self.device_pending=False
         self.device_queue=queue.Queue(maxsize=1)
         self.privacy_done=[tk.BooleanVar(value=False) for _ in PRIVACY_STEPS]
@@ -188,6 +190,7 @@ class Nexus:
     def scam(self):
         page=self.pages["scam"]
         ttk.Label(page,text="Pause before you click",style="Section.TLabel").pack(anchor="w")
+        ttk.Button(page,text="Explain a suspicious message",command=self.open_message).pack(anchor="w",pady=3)
         ttk.Label(page,text="Optional: inspect a copied HTTP(S) URL locally. Do not paste passwords or private recovery links.",wraplength=670).pack(anchor="w",pady=4)
         row=ttk.Frame(page)
         row.pack(fill="x")
@@ -201,6 +204,16 @@ class Nexus:
         self.scam_result=tk.StringVar()
         ttk.Label(page,textvariable=self.scam_result,wraplength=670,style="Muted.TLabel").pack(anchor="w",fill="x",pady=5)
         self.review_signs()
+
+    def open_message(self):
+        if getattr(self,"message_review",None) is not None and self.message_review.window.winfo_exists():
+            self.message_review.window.lift()
+            return
+        self.message_review=MessageReview(self.root,self.message_result)
+
+    def message_result(self,status):
+        self.message_observation=status
+        self.update_review()
 
     def inspect(self):
         result=link_review(self.url.get())
@@ -248,7 +261,10 @@ class Nexus:
             return
         for child in self.action_body.winfo_children():
             child.destroy()
-        for title,action,target in next_actions(*self.review_args()):
+        args=list(self.review_args())
+        if self.message_observation=="review":
+            args[1]="review"
+        for title,action,target in next_actions(*args):
             line=ttk.Frame(self.action_body)
             line.pack(fill="x",pady=4)
             fn=(lambda:self.open_workspace("ready")) if target=="ready" else (lambda t=target:self.tabs.select(self.pages[t]))
@@ -260,7 +276,10 @@ class Nexus:
         if not path:
             return
         try:
-            export_session(path,*self.review_args())
+            args=list(self.review_args())
+            if self.message_observation=="review":
+                args[1]="review"
+            export_session(path,*args)
             self.status.set("Session action plan saved. No raw URLs or individual policy values included.")
         except (OSError,ValueError):
             self.status.set("Plan not saved. Choose a new filename.")
