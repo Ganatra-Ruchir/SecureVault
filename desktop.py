@@ -9,6 +9,8 @@ from tkinter import font as tkfont
 
 from password_generator import PasswordGenerator
 from vault import SecureVault
+from durable_storage import PublicationUncertain
+from backup_worker import verify_in_worker
 
 BG = "#F2F1ED"
 PAPER = "#FFFFFF"
@@ -429,6 +431,11 @@ class Desktop:
                 return
         try:
             self.vault.add_password(service,self.username.get(),self.password.get(),category=self.category.get())
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
@@ -459,6 +466,11 @@ class Desktop:
             return
         try:
             self.vault.change_master_password(current,new)
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError,TypeError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
@@ -508,12 +520,12 @@ class Desktop:
         if password is None:
             return
         try:
-            result=SecureVault.verify_backup(source,password)
+            result=verify_in_worker(source,password)
             self.status.set(f"Backup authenticated: {result['entry_count']} entries. Freshness not verified.")
             if messagebox.askyesno("Backup authenticated","Restore a separate encrypted copy to a NEW filename?",parent=self.root):
                 target=filedialog.asksaveasfilename(parent=self.root,title="Restore to new file only",defaultextension=".enc",filetypes=[("Encrypted vault","*.enc")])
                 if target:
-                    SecureVault.verify_backup(source,password,target)
+                    verify_in_worker(source,password,target)
                     self.status.set("New encrypted copy restored. Open it separately; original files unchanged.")
         except (OSError,ValueError,TypeError,RuntimeError):
             self.status.set("Backup operation not verified. Check password, format and destination; inspect any new file before use.")
@@ -528,6 +540,11 @@ class Desktop:
             return
         try:
             self.vault.backup(target)
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
@@ -544,6 +561,8 @@ class Desktop:
 
 
 def main():
+    import multiprocessing
+    multiprocessing.freeze_support()
     parser=argparse.ArgumentParser(description="Experimental local SecureVault desktop")
     parser.add_argument("vault_file",type=Path,nargs="?")
     parser.add_argument("--legacy-salt",type=Path,default=Path("vault.salt"))
@@ -570,6 +589,8 @@ def main():
                     return 1
                 app.lock_screen()
                 if vault.is_unlocked:
+                    return 1
+                if verify_in_worker(vault.vault_file,"synthetic self-test password")["entry_count"]!=1:
                     return 1
                 return 0
             finally:

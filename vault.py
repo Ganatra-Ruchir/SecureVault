@@ -5,7 +5,8 @@ import copy
 import errno
 import json
 import os
-import tempfile
+import math
+from durable_storage import publish, PublicationUncertain
 import stat
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -59,10 +60,17 @@ def _reject_constant(value):
     raise ValueError("Non-finite JSON number")
 
 
+def _finite_float(value):
+    result=float(value)
+    if not math.isfinite(result):
+        raise ValueError("Non-finite JSON number")
+    return result
+
+
 def _decode(fernet, token):
     return _validate(json.loads(decrypt_canonical(fernet,token).decode("utf-8"),
                                 object_pairs_hook=_unique_fields,
-                                parse_constant=_reject_constant))
+                                parse_constant=_reject_constant,parse_float=_finite_float))
 
 
 def _validate(data):
@@ -229,24 +237,17 @@ class SecureVault:
 
     def _atomic_write(self, raw, *, create=False, destination=None):
         destination = self.vault_file if destination is None else Path(destination)
-        # Same-directory temporary file, private by default on POSIX.
-        # Flush ciphertext before publishing. No plaintext temporary file.
-        fd, temporary = tempfile.mkstemp(prefix=".securevault-", dir=destination.parent)
         try:
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(raw)
-                stream.flush()
-                os.fsync(stream.fileno())
-            if create:
-                # Atomic no-clobber creation on filesystems supporting hard links.
-                os.link(temporary, destination)
-            else:
-                os.replace(temporary, destination)
-        finally:
+            publish(destination,raw,create=create,prefix=".securevault-")
             try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+                if _read(destination)!=raw:
+                    raise OSError("Readback mismatch")
+            except (OSError,ValueError) as exc:
+                raise PublicationUncertain("Output published; readback not confirmed. Reopen and authenticate.") from exc
+        except PublicationUncertain:
+            if destination==self.vault_file:
+                self.lock()
+            raise
 
     def _check_snapshot(self):
         try:
@@ -263,7 +264,7 @@ class SecureVault:
         """Reauthenticate and atomically rekey; older backups keep their old key.
 
         A successful legacy rotation explicitly migrates the ciphertext to SV2.
-        No original salt or backup is deleted. No new state on write failure.
+        No original salt or backup is deleted. Pre-publication failures preserve\n        state; uncertain publication locks the session.
         """
         self._require_unlocked()
         if not isinstance(current_password, str) or not isinstance(new_password, str):
