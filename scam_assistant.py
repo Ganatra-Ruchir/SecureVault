@@ -1,8 +1,10 @@
 """Local, explainable consumer message review; no sender verification or verdict."""
 import re
+import unicodedata
 from nexus_checks import link_review
 
 MAX_TEXT=4096
+MAX_URLS=10
 REFERENCE="https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams"
 # Fixed broad consumer warning categories, not a trained classifier.
 RULES=(
@@ -22,16 +24,24 @@ def review_message(text):
         raise ValueError("Enter 1–4096 characters")
     if any(ord(c)<32 and c not in "\r\n\t" for c in text):
         raise ValueError("Unsupported message format")
-    findings=[{"title":title,"why":why} for p,title,why in COMPILED if p.search(text)]
+    # Normalize a bounded copy for wording checks only; parse original URL
+    # text so normalization cannot silently change host interpretation.
+    normal=unicodedata.normalize("NFKC",text).casefold()
+    if len(normal)>MAX_TEXT*4:
+        raise ValueError("Normalized message exceeds review limit")
+    findings=[{"title":title,"why":why} for p,title,why in COMPILED if p.search(normal)]
     # Inspect at most ten URLs, without opening them or exposing raw contents.
-    urls=list(URL.finditer(text))
+    from itertools import islice
+    urls=list(islice(URL.finditer(text),MAX_URLS+1))
     if urls:
         findings.append({"title":"Link included","why":"A link alone is not proof of fraud. Open the official site independently."})
-        if any(link_review(m.group().rstrip(".,!?)"))["status"] in ("review","invalid") for m in urls[:10]):
+        if any(link_review(m.group().rstrip(".,!?)"))["status"] in ("review","invalid") for m in urls[:MAX_URLS]):
             findings.append({"title":"Link structure needs review","why":"Some links have unusual structural properties. Verify independently; do not open them here."})
+    if len(urls)>MAX_URLS:
+        findings.append({"title":"Additional links not reviewed","why":"Only the first ten detected links were inspected. Verify the request independently."})
     # A link alone is informational, not a spam flag.
-    flagged=any(r["title"]!="Link included" for r in findings)
+    flagged=any(r["title"] not in ("Link included","Additional links not reviewed") for r in findings)
     return {"status":"review" if flagged else "inconclusive","findings":findings,
             "next":"If unexpected, do not reply, click, pay or disclose information. Contact the organization using a known official channel.",
-            "limitation":"English warning indicators only. Neither result establishes fraud or safety. Sender and message authenticity are not verified.",
+            "limitation":"English warning indicators only. Neither result establishes fraud or safety. Sender and message authenticity are not verified. Link extraction is incomplete.",
             "reference":REFERENCE}

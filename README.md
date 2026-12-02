@@ -230,3 +230,8 @@ Scam review includes an offline message explanation assistant. Fixed English
 warning categories, no message storage or safety verdict. Historical SMS spam
 benchmark reports precision, recall and false-positive rate separately; it is
 not a modern scam detection benchmark.
+
+Historical SMS benchmark: `python scam_benchmark.py --dataset-zip PATH` uses
+a locally acquired original UCI archive, verifies its corpus SHA-256 and
+reports only aggregates. This is an educational warning baseline, not a
+trained or independently validated fraud classifier.

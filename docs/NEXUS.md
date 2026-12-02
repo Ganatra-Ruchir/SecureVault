@@ -110,6 +110,6 @@ SMS Spam Collection (Almeida and Gómez Hidalgo, 2012, DOI 10.24432/C5CC84,
 CC BY 4.0). Spam/ham is not scam/legitimate. CI downloads the fixed public
 source, records corpus SHA-256, aggregate confusion matrix, precision, recall,
 F1, false-positive rate and always-ham accuracy. No fitting or tuning and
-no message-level output. Corpus hash is recorded, not pre-pinned in v1.
+no message-level output. Corpus SHA-256 is pinned; an altered corpus fails closed. The same benchmark can be run without network access using --dataset-zip with the original UCI zip. Invalid inputs remain in the denominator and are counted as not flagged. Unicode NFKC/casefold applies to wording only; original URL text is parsed, up to ten links, and unreviewed additional links are explicitly noted. Near-duplicate campaign leakage is not controlled; this remains a historical rule baseline, not independent modern validation.
 No modern phishing validation or claims of fraud-detection accuracy.
 Guidance: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams

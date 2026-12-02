@@ -1,4 +1,8 @@
 import unittest
+import tempfile
+import zipfile
+from pathlib import Path
+from scam_benchmark import load
 from scam_assistant import review_message
 from scam_benchmark import evaluate
 
@@ -23,3 +27,21 @@ class MessageReviewTests(unittest.TestCase):
         self.assertEqual(r["recall"],.5)
         self.assertEqual(r["false_positive_rate"],.5)
         self.assertEqual(r["f1"],.5)
+
+    def test_unicode_and_bounded_link_review(self):
+        self.assertEqual(review_message("ＵＲＧＥＮＴ")["status"],"review")
+        self.assertEqual(review_message("https://example.invalid "*11)["status"],"inconclusive")
+        self.assertIn("Additional links not reviewed",str(review_message("https://example.invalid "*11)))
+        self.assertNotIn("example.invalid",str(review_message("http://example.invalid")))
+
+    def test_corpus_pin_and_invalid_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"other.zip"
+            with zipfile.ZipFile(path,"w") as z:
+                z.writestr("SMSSpamCollection","spam\tSynthetic\n")
+            with self.assertRaisesRegex(ValueError,"SHA-256 mismatch"):
+                load(path)
+        r=evaluate([("spam",""),("ham","hello")])
+        self.assertEqual(r["counts"],dict(tp=0,fp=0,tn=1,fn=1))
+        self.assertEqual(r["invalid_by_label"],{"ham":0,"spam":1})
+        self.assertEqual(r["evaluated"],2)
