@@ -21,18 +21,18 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W08 | Ten formats, eight secrets | Partial | Reviewed key hierarchy and all legacy import fixtures |
 | W09 | Emergency access | Open | Reviewed threshold recovery, stock-age interop and trustee drills |
 | W10 | Hard-link publication on USB | Separate | PR #20 is open; real FAT32/exFAT/SMB failure and crash tests required |
-| W11 | Whole-file memory limits | Open | Streaming authenticated blobs, bounded memory and interrupted writes |
+| W11 | Whole-file memory limits | Partial | Streaming authenticated blobs, bounded memory and interrupted writes |
 | W12 | One entry per service | Partial | UUID item schema, migrations, multi-account preservation |
 | W13 | No browser/phone autofill | Open | Exact-origin consented native messaging and platform tests |
-| W14 | Password health | Open | Guessability, privacy-preserving breach checks, 2FA coverage |
+| W14 | Password health | Partial | Guessability, privacy-preserving breach checks, 2FA coverage |
 | W15 | Passphrase list unavailable | Open | Licensed bundled verified list and entropy tests |
-| W16 | Implicit vault creation | Open | Explicit creation across CLI/UI/API, tests and migration notes |
+| W16 | Implicit vault creation | Partial | Explicit creation across CLI/UI/API, tests and migration notes |
 | W17 | Secrets in Python memory | Partial | Reviewed native core, memory handling and documented limitations |
 | W18 | Rollback protection | Open | External monotonic witness and replay/restore tests |
-| W19 | Device posture gaps | Open | Read-only OS observations and known-configuration validation |
+| W19 | Device posture gaps | Partial | Read-only OS observations and known-configuration validation |
 | W20 | Irrelevant CPU research | Open | Archive research without breaking users; remove from consumer UX |
-| W21 | Analyst-only forensics | Open | Consent-based incident playbooks, redacted evidence exports |
-| W22 | Self-reported readiness | Open | Measured restore and trustee verification drills |
+| W21 | Analyst-only forensics | Partial | Consent-based incident playbooks, redacted evidence exports |
+| W22 | Self-reported readiness | Partial | Measured restore and trustee verification drills |
 | W23 | Disconnected apps | Open | Shared lock state, lifecycle and migration tests |
 | W24 | Accessibility and language | Open | Accessible localized UI, manual screen-reader and usability tests |
 | W25 | No real-use validation | Open | Honest model card, informed consent, ethical beta |
@@ -67,23 +67,23 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F07 Payment shield | Partial: manual session risk window; no Android integration |
 | F08 Call coach | Partial: five user-selected signals; no call screening |
 | F09 APK inspection | Open |
-| F10 Signed offline threat packs | Open |
+| F10 Signed offline threat packs | Partial: detached Ed25519 verification, expiry and trusted version floor; no distribution or persistent witness |
 | F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
-| F12 Autofill | Partial: exact HTTPS origin matching only; browser/native messaging and consent UI not implemented |
+| F12 Autofill | Partial: native exact origin matching and manual MV3 origin comparison; no autofill or native messaging |
 | F13 Passkeys/TOTP/import | Partial: RFC 6238 native TOTP core and Appendix B test vectors; provisioning UI, secure seed storage, passkeys and import/export pending |
-| F14 Password health | Open |
+| F14 Password health | Partial: offline length, reuse and small obvious-pattern list; no guessability or breach corpus |
 | F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
 | F16 Secure clipboard | Open |
-| F17 Streaming documents | Open |
+| F17 Streaming documents | Partial: external stock age streaming wrapper and no-clobber readback; integration, crash testing and throughput pending |
 | F18 Purpose-bound ID copies | Open |
 | F19 Lifeline | Open |
-| F20 Measured drills | Open |
+| F20 Measured drills | Partial: stock age restore and trusted SHA-256 comparison |
 | F21 Golden-hour response | Partial: user-selected offline response steps; no automatic calls or reporting |
-| F22 Evidence bundle | Open |
+| F22 Evidence bundle | Partial: selected-file hash manifest; timeline, encryption and export workflow pending |
 | F23 SIM-swap warning | Open |
-| F24 Posture | Open for expanded audit scope |
+| F24 Posture | Partial: five read-only Windows observations; actual machine validation pending |
 | F25 Hardening recipes | Open |
-| F26 Next-best-action engine | Open; transparent graph/posture/breach prioritization and measured risk reduction required |
+| F26 Next-best-action engine | Partial: top-three Windows remediation suggestions; transparent graph/posture/breach prioritization and measured risk reduction required |
 | F27 Family guardian | Open |
 | F28 Encrypted sync | Open |
 | F29 Verifiable releases | Open |
@@ -106,3 +106,12 @@ Manual desktop controls in message review are prototypes. They never launch a pa
 Explicit create/open APIs, authenticated wrapped-key header, random UUID v4 record IDs, per-record updates and consuming lock. No automatic creation on open. RFC 6238 TOTP code generation with SHA-1/256/512 and standard test vectors. These are native library prototypes, not yet a user-facing vault or a hardware-backed authenticator. No legacy conversion or production claims. CI must validate this exact revision.
 
 Native typed login records now preserve multiple accounts for one service via UUIDs, with bounded metadata pagination and explicit authentication before reading credentials. HTTPS origin matching is conservative, exact and local; it is not autofill or a browser extension. No plaintext serialization is written to disk by the native vault API. Returned decrypted strings are zeroized on drop, but temporary library/compiler copies cannot be ruled out.
+
+## Consolidated implementation batch
+
+- Native CLI: create, import-new, list, add, edit, remove, reveal (explicit terminal confirmation), health, verify. Import is bounded and transactional; legacy credential bridge uses an explicit trusted executable and never writes the source or a plaintext export. Only legacy credential vaults are supported; other formats are not migrated. Native CLI is not a replacement for an audited desktop release.
+- Stock age streaming wrapper accepts an explicitly selected executable with a caller-supplied trusted digest, uses exclusive publication and verifies the output bytes. Recovery drill compares decrypted content with a previously trusted hash. Each recipient is an individual decryptor, not threshold Lifeline. Crashes may leave partial destinations; plaintext staging requires a private encrypted local directory.
+- Signed pack verifier authenticates detached Ed25519 signatures and checks expiry/version against a caller-provided trust floor. No official signed feed or automatic activation exists.
+- ML training entry point uses authorized dataset hashes, temporal gap, disjoint campaign labels, duplicate text rejection and aggregate baseline reporting. No contemporary Indian dataset, trained transformer, deployed model or independent validation supplied.
+- Read-only Windows posture checks and evidence manifests. Unknown checks remain unknown, no auto-remediation or uploads.
+- Platform prototypes: MV3 activeTab origin comparison with no credential access or network permissions; Android share-sheet review of explicitly shared text, no Internet or background collection permission. Android uses a small separate rule subset; no parity, native vault, QR scan or real-device validation claimed. Source only pending build/device checks.
