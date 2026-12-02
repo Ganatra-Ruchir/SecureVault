@@ -16,7 +16,7 @@ class NexusDesktopTests(unittest.TestCase):
             app=Nexus(root)
             root.geometry("780x620")
             root.update()
-            self.assertTrue(all(b.winfo_ismapped() and b.winfo_height()>20 for b in app.home_buttons))
+            self.assertTrue(all(b.winfo_ismapped() and b.winfo_height()>=b.winfo_reqheight() for b in app.home_buttons))
             app.home_buttons[1].invoke()
             self.assertEqual(app.tabs.select(),str(app.pages["scam"]))
             app.url.set("http://example.invalid")
@@ -82,6 +82,7 @@ class NexusDesktopTests(unittest.TestCase):
                 cycle.capture()
                 self.assertTrue(cycle.dirty)
                 self.assertEqual(cycle.rows[0]["comparison"],"match")
+                root.update()
                 self.assertTrue(cycle.tree.bbox(cycle.tree.get_children()[0]))
                 path=Path(tmp)/"history.svxn"
                 password="synthetic review passphrase"
@@ -95,5 +96,11 @@ class NexusDesktopTests(unittest.TestCase):
                 self.assertEqual(len(cycle.rows),1)
                 self.assertIsNone(app.device_observation)
                 self.assertIsNone(app.link_observation)
+                from PIL import ImageGrab
+                root.update()
+                out=Path(os.environ.get("SECUREVAULT_SCREENSHOTS","screenshots"))
+                out.mkdir(exist_ok=True,parents=True)
+                x,y=root.winfo_rootx(),root.winfo_rooty()
+                ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"nexus-history.png")
         finally:
             root.destroy()

@@ -28,8 +28,8 @@ class ReviewCycle:
         ttk.Label(parent,text="Historical observations are not live checks. Matching bytes are not proof of safety or a successful provider backup.",wraplength=650,style="Muted.TLabel").pack(side="bottom",fill="x")
         table=ttk.Frame(parent)
         table.pack(fill="both",expand=True)
-        self.tree=ttk.Treeview(table,columns=("date","device","link","privacy","copy"),show="headings",height=5)
-        for key,title,width in (("date","Review (UTC)",155),("device","Device",100),("link","Link",100),("privacy","Privacy",75),("copy","Copy",100)):
+        self.tree=ttk.Treeview(table,columns=("date","device","link","signs","privacy","copy"),show="headings",height=5)
+        for key,title,width in (("date","Review (UTC)",155),("device","Device",100),("link","Link",90),("signs","Signs",55),("privacy","Privacy",65),("copy","Copy",100)):
             self.tree.heading(key,text=title)
             self.tree.column(key,width=width,minwidth=60)
         bar=ttk.Scrollbar(table,command=self.tree.yview)
@@ -40,7 +40,7 @@ class ReviewCycle:
     def refresh(self):
         self.tree.delete(*self.tree.get_children())
         for row in reversed(self.rows):
-            self.tree.insert("","end",values=(row["created"][:16].replace("T"," "),row["device"].replace("_"," "),row["link"].replace("_"," "),f"{row['privacy']}/6",row["comparison"].replace("_"," ")))
+            self.tree.insert("","end",values=(row["created"][:16].replace("T"," "),row["device"].replace("_"," "),row["link"].replace("_"," "),row["signs"],f"{row['privacy']}/6",row["comparison"].replace("_"," ")))
 
     def capture(self):
         if self.app.device_pending:

@@ -48,3 +48,7 @@ never repopulate live device or scam results. History is authenticated but not
 proof of freshness or externally attested. Compare two selected local files
 up to 64 MiB each, reject same-file aliases and compare SHA-256 plus size.
 A match establishes selected bytes only, not backup provider origin or safety.
+
+Compact home layout uses a shared status/action row per card and shorter
+navigation spacing. Regression tests require full requested button height.
+History shows warning-sign counts as self-reported observations.
