@@ -1,0 +1,6 @@
+# Exact runtime versions observed in passing release job 143176823710.
+# Version pins only; not a hash-locked or reproducible build.
+cryptography==51.0.0
+colorama==0.4.6
+cffi==2.1.1
+pycparser==3.12

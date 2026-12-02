@@ -15,6 +15,7 @@ from document_safe_view import DocumentSafe
 from rehearsal_view import Rehearsal
 from scam_assistant_view import MessageReview
 from sentinel_evidence import EvidenceSession,LABELS
+from sentinel_case_view import CaseWindow
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -262,6 +263,7 @@ class Nexus:
         controls.pack(fill="x",pady=4)
         ttk.Button(controls,text="Save action plan",command=self.save_review).pack(side="left")
         ttk.Button(controls,text="Evidence details",command=self.show_evidence).pack(side="left",padx=5)
+        ttk.Button(controls,text="Incident cases",command=self.open_incident).pack(side="left")
         self.action_body=ttk.Frame(page)
         self.action_body.pack(fill="both",expand=True)
         self.update_review()
@@ -281,6 +283,12 @@ class Nexus:
             fn=(lambda:self.open_workspace("ready")) if target=="ready" else (lambda t=target:self.tabs.select(self.pages[t]))
             ttk.Button(line,text=title,width=12,command=fn).pack(side="left",padx=(0,6))
             ttk.Label(line,text=action,wraplength=470,justify="left").pack(side="left",fill="x",expand=True)
+
+    def open_incident(self):
+        if getattr(self,"incident",None) is not None and self.incident.window.winfo_exists():
+            self.incident.window.lift()
+            return
+        self.incident=CaseWindow(self.root,self.evidence)
 
     def show_evidence(self):
         if getattr(self,"evidence_window",None) is not None and self.evidence_window.winfo_exists():
@@ -314,6 +322,8 @@ class Nexus:
             self.status.set("Plan not saved. Choose a new filename.")
 
     def close(self):
+        if getattr(self,"incident",None) is not None and self.incident.window.winfo_exists() and not self.incident.allow_replace():
+            return
         if not self.cycle.allow_replace():
             return
         if any(p.poll() is None for p in self.children.values()):
