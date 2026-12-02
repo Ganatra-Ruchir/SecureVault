@@ -128,7 +128,7 @@ class PaymentRiskWindow:
         if type(now) is not int or now < self.last:
             raise ValueError("Use a nondecreasing integer clock")
         self.last = now
-        while self.events and now - self.events[0][0] > 86400:
+        while self.events and now - self.events[0][0] >= 86400:
             self.events.popleft()
 
     def add(self, now, kind, high_risk):
