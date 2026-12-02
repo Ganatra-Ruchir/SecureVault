@@ -238,3 +238,21 @@ class NexusDesktopTests(unittest.TestCase):
             self.assertIsNone(app.message_observation)
         finally:
             root.destroy()
+
+    def test_shared_evidence_actions(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.message_result("review")
+            app.url.set("https://example.invalid")
+            app.inspect()
+            self.assertEqual(app.evidence.actions()[0].evidence,("message",))
+            app.show_evidence()
+            root.update()
+            self.assertTrue(app.evidence_window.winfo_ismapped())
+            app.message_result(None)
+            self.assertNotEqual(app.evidence.actions()[0].id,"verify_request")
+        finally:
+            root.destroy()

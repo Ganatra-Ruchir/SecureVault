@@ -48,3 +48,13 @@ No claim of production readiness or 9.5/10 without independent security
 review, trusted signed releases, real user outcomes and validated detection.
 Do not claim same-user malware immunity, absolute memory erasure or rollback
 detection without an external trust anchor.
+
+### First foundation slice (implemented in review branch)
+A versioned closed-vocabulary session evidence contract replaces the Nexus
+action-plan projection. Message/link signals remain inferred or unknown;
+device policy observations are limited to observed configuration; user
+responses remain reported. Action IDs are deterministic and link only to
+available evidence sources. Evidence details show timestamp and provenance;
+exports are fixed text. No raw artifacts, arbitrary strings, secret access,
+persistence, case journal, isolated broker, or cryptographic migration yet.
+The existing history format and legacy workspace APIs are unchanged.

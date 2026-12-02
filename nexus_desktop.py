@@ -14,6 +14,7 @@ from nexus_history_view import ReviewCycle
 from document_safe_view import DocumentSafe
 from rehearsal_view import Rehearsal
 from scam_assistant_view import MessageReview
+from sentinel_evidence import EvidenceSession,LABELS
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -44,6 +45,7 @@ class Nexus:
         root.minsize(780,620)
         root.configure(bg=BG)
         self.children={}
+        self.evidence=EvidenceSession()
         self.device_observation=None
         self.link_observation=None
         self.message_observation=None
@@ -173,6 +175,7 @@ class Nexus:
             return
         self.device_pending=False
         self.device_button.configure(state="normal")
+        self.evidence.ingest_device(result)
         self.device_observation=result
         profiles=result["firewall"]
         lines=["Firewall configuration:"]
@@ -213,11 +216,16 @@ class Nexus:
 
     def message_result(self,status):
         self.message_observation=status
+        if status is None:
+            self.evidence.clear("message")
+        else:
+            self.evidence.put("message",status)
         self.update_review()
 
     def inspect(self):
         result=link_review(self.url.get())
         self.link_observation=result["status"]
+        self.evidence.put("link",result["status"])
         self.home_status[1].set("Reviewed; not a safety verdict")
         self.url.set("")
         self.link_result.set("; ".join(result["indicators"])+"\nNot a safety verdict. Verify the sender through an official channel." if result["indicators"] else "No supported structural indicators. This does not mean the link is safe.")
@@ -226,6 +234,7 @@ class Nexus:
     def review_signs(self):
         result=scam_review([k for k,v in self.flags.items() if v.get()])
         self.scam_result.set(result["action"]+"\nReference: "+FTC)
+        self.evidence.put("warning_signs","reported" if result["selected"] else "none_reported")
         self.update_review()
 
     def privacy(self):
@@ -242,13 +251,17 @@ class Nexus:
     def update_privacy(self):
         self.privacy_count.set(f"{sum(v.get() for v in self.privacy_done)} of {len(PRIVACY_STEPS)} reviewed — self-reported, session only")
         self.home_status[2].set(f"{sum(v.get() for v in self.privacy_done)}/6 self-reported")
+        self.evidence.put("privacy","reviewed" if all(v.get() for v in self.privacy_done) else "incomplete")
         self.update_review()
 
     def review_page(self):
         page=self.pages["review"]
         ttk.Label(page,text="Your next actions",style="Section.TLabel").pack(anchor="w")
         ttk.Label(page,text="Based on this session's limited observations and your own checkmarks. No security score.",wraplength=670,style="Muted.TLabel").pack(anchor="w",pady=4)
-        ttk.Button(page,text="Save action plan (new file)",command=self.save_review).pack(anchor="w",pady=6)
+        controls=ttk.Frame(page)
+        controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Save action plan",command=self.save_review).pack(side="left")
+        ttk.Button(controls,text="Evidence details",command=self.show_evidence).pack(side="left",padx=5)
         self.action_body=ttk.Frame(page)
         self.action_body.pack(fill="both",expand=True)
         self.update_review()
@@ -261,25 +274,41 @@ class Nexus:
             return
         for child in self.action_body.winfo_children():
             child.destroy()
-        args=list(self.review_args())
-        if self.message_observation=="review":
-            args[1]="review"
-        for title,action,target in next_actions(*args):
+        for item in self.evidence.actions():
+            title,action,target=item.title,item.instruction,item.target
             line=ttk.Frame(self.action_body)
             line.pack(fill="x",pady=4)
             fn=(lambda:self.open_workspace("ready")) if target=="ready" else (lambda t=target:self.tabs.select(self.pages[t]))
             ttk.Button(line,text=title,width=12,command=fn).pack(side="left",padx=(0,6))
             ttk.Label(line,text=action,wraplength=470,justify="left").pack(side="left",fill="x",expand=True)
 
+    def show_evidence(self):
+        if getattr(self,"evidence_window",None) is not None and self.evidence_window.winfo_exists():
+            self.evidence_window.destroy()
+        w=tk.Toplevel(self.root)
+        self.evidence_window=w
+        w.title("Sentinel | Current evidence")
+        w.geometry("680x390")
+        w.transient(self.root)
+        shell=ttk.Frame(w,padding=12)
+        shell.pack(fill="both",expand=True)
+        ttk.Label(shell,text="What supports these actions?",style="Section.TLabel").pack(anchor="w")
+        ttk.Label(shell,text="Observed = a limited setting read. Inferred = a warning indicator. Reported = your response. Unknown = not established.",wraplength=630,style="Muted.TLabel").pack(anchor="w",pady=5)
+        tree=ttk.Treeview(shell,columns=("source","value","state","time"),show="headings",height=6)
+        for key,label,width in (("source","Source",160),("value","Result",120),("state","State",90),("time","UTC collection",160)):
+            tree.heading(key,text=label)
+            tree.column(key,width=width)
+        for r in self.evidence.records():
+            tree.insert("","end",values=(LABELS[r.source],r.value.replace("_"," "),r.state,r.collected_at[:16].replace("T"," ")))
+        tree.pack(fill="both",expand=True)
+        ttk.Label(shell,text="Session snapshot only. No saved history, raw messages or safety certification.",style="Muted.TLabel",wraplength=630).pack(anchor="w",pady=5)
+
     def save_review(self):
         path=filedialog.asksaveasfilename(parent=self.root,defaultextension=".txt",filetypes=[("Action plan","*.txt")])
         if not path:
             return
         try:
-            args=list(self.review_args())
-            if self.message_observation=="review":
-                args[1]="review"
-            export_session(path,*args)
+            self.evidence.export_plan(path)
             self.status.set("Session action plan saved. No raw URLs or individual policy values included.")
         except (OSError,ValueError):
             self.status.set("Plan not saved. Choose a new filename.")
