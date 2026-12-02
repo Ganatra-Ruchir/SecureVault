@@ -211,3 +211,23 @@ class NexusDesktopTests(unittest.TestCase):
             ImageGrab.grab(bbox=(x,y,x+w.winfo_width(),y+w.winfo_height())).save(out/"nexus-rehearsal.png")
         finally:
             root.destroy()
+
+    def test_message_review_workflow(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            app.open_message_review()
+            view=app.message_review
+            view.input.insert("1.0","Synthetic urgent payment example")
+            view.inspect()
+            self.assertEqual(view.input.get("1.0","end-1c"),"")
+            self.assertIn("Warning signs",view.summary.get())
+            self.assertEqual(app.message_observation,"review")
+            self.assertNotIn("Synthetic urgent payment example",view.output.get("1.0","end"))
+            self.assertTrue(any("Message review" in child.winfo_children()[0].cget("text") for child in app.action_body.winfo_children()))
+            view.clear()
+            self.assertIsNone(app.message_observation)
+        finally:
+            root.destroy()

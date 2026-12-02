@@ -97,3 +97,25 @@ no personal responses. Existing emergency response and backup practice
 remain accessible from the rehearsal window. Automated tests enumerate all
 729 answer combinations for each of four scenarios (2,916 evaluations).
 Independent usability validation remains outstanding.
+
+## Explainable message review
+
+Scam review → Review a message. Paste a redacted English message. Fixed
+educational rules explain broad warning-sign categories, with conservative
+next steps. Input clears on review; no sender lookup, URL visits, probability
+score, message storage or raw text in results. Legitimate messages can show
+indicators and scams may not. The current screen may include a generic message
+review reminder; the exported action plan and older history schema do not
+include message observations. No claims of trained AI or real-time detection.
+
+Research-only external benchmark: Almeida, T. and Hidalgo, J. (2011), SMS
+Spam Collection, UCI Machine Learning Repository, DOI 10.24432/C5CC84,
+CC BY 4.0. https://archive.ics.uci.edu/dataset/228/sms+spam+collection .
+The CI job downloads the official archive and publishes aggregate confusion
+counts, precision, recall, F1, balanced accuracy, false-positive rate and a
+no-flag baseline. The uncompressed source digest is recorded; it is not
+pre-pinned. Exact normalized duplicates are grouped; conflicting groups
+excluded. No raw corpus is committed or published. Spam labels are not fraud
+labels, and the historical English SMS corpus is not representative of
+modern scams, other languages or email. No tuning on evaluation results in
+this release. FTC guidance: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams .

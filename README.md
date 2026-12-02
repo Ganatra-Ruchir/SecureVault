@@ -225,3 +225,7 @@ copy. Recovery output is plaintext; no original is deleted or overwritten.
 Recovery rehearsal: four tabletop emergency scenarios and six generic
 self-assessment questions. Unknowns are never treated as verified readiness.
 Export a blank practice plan; no personal answers are saved.
+
+Message review provides local plain-language warning-sign explanations for
+redacted English text, with an external historical SMS spam proxy benchmark.
+No safety verdict, trained AI claim, network access or message retention.
