@@ -1,11 +1,14 @@
 """One local entry point for isolated, existing security workspaces."""
 import argparse
+import os
+import queue
+import threading
 import subprocess
 import sys
 import tkinter as tk
 from pathlib import Path
-from tkinter import ttk, messagebox
-from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLAGS,FTC,PRIVACY,FIREWALL
+from tkinter import ttk, messagebox, filedialog
+from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLAGS,FTC,PRIVACY,FIREWALL,next_actions,export_session
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -22,7 +25,10 @@ def workspace_command(name):
 
 
 def launch(name):
-    return subprocess.Popen(workspace_command(name),shell=False)
+    env=os.environ.copy()
+    if getattr(sys,"frozen",False):
+        env["PYINSTALLER_RESET_ENVIRONMENT"]="1"
+    return subprocess.Popen(workspace_command(name),shell=False,env=env)
 
 
 class Nexus:
@@ -33,6 +39,10 @@ class Nexus:
         root.minsize(780,620)
         root.configure(bg=BG)
         self.children={}
+        self.device_observation=None
+        self.link_observation=None
+        self.device_pending=False
+        self.device_queue=queue.Queue(maxsize=1)
         self.privacy_done=[tk.BooleanVar(value=False) for _ in PRIVACY_STEPS]
         self.flags={k:tk.BooleanVar(value=False) for k in FLAGS}
         style=ttk.Style(root)
@@ -59,7 +69,7 @@ class Nexus:
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill="both",expand=True)
         self.pages={}
-        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family")):
+        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family"),("review","Action plan")):
             page=ttk.Frame(self.tabs,padding=10)
             self.pages[key]=page
             self.tabs.add(page,text=title)
@@ -68,6 +78,7 @@ class Nexus:
         self.device()
         self.scam()
         self.privacy()
+        self.review_page()
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def home(self):
@@ -108,24 +119,48 @@ class Nexus:
         page=self.pages["device"]
         ttk.Label(page,text="Local device review",style="Section.TLabel").pack(anchor="w")
         ttk.Label(page,text="Optional Windows firewall profile configuration and inactivity-lock policy checks. No settings are changed.",wraplength=670).pack(anchor="w",pady=6)
-        ttk.Button(page,text="Run local checks",command=self.run_device).pack(anchor="w",pady=5)
+        self.device_button=ttk.Button(page,text="Run local checks",command=self.run_device)
+        self.device_button.pack(anchor="w",pady=5)
         self.device_result=tk.StringVar(value="Not checked")
         ttk.Label(page,textvariable=self.device_result,wraplength=670,justify="left").pack(anchor="w",fill="x",pady=8)
         ttk.Label(page,text="Other device settings: review updates, disk encryption and antivirus using your device's official settings. These are not measured here.",wraplength=670,style="Muted.TLabel").pack(anchor="w",pady=5)
         ttk.Label(page,text=FIREWALL,wraplength=670,style="Muted.TLabel").pack(anchor="w")
 
     def run_device(self):
-        result=device_review()
+        if self.device_pending:
+            return
+        self.device_pending=True
+        self.device_button.configure(state="disabled")
+        self.device_result.set("Checking local configuration…")
+        def work():
+            try:
+                result=device_review()
+            except (OSError,ValueError,TypeError,RuntimeError):
+                result={"firewall":None,"lock":{"status":"unknown","seconds":None}}
+            self.device_queue.put(result)
+        threading.Thread(target=work,daemon=True).start()
+        self.root.after(50,self.poll_device)
+
+    def poll_device(self):
+        try:
+            result=self.device_queue.get_nowait()
+        except queue.Empty:
+            self.root.after(50,self.poll_device)
+            return
+        self.device_pending=False
+        self.device_button.configure(state="normal")
+        self.device_observation=result
         profiles=result["firewall"]
         lines=["Firewall configuration:"]
         if profiles is None:
             lines.append("Not verified — unsupported, unavailable or permission denied.")
         else:
-            lines.extend(f"{name}: {'enabled' if profiles[name] else 'not enabled'}" for name in ("Domain","Private","Public"))
+            lines.extend(f"{name}: {'enabled' if profiles[name] is True else 'not enabled' if profiles[name] is False else 'unknown'}" for name in ("Domain","Private","Public"))
         lock=result["lock"]
         lines.append("Inactivity-lock policy: "+(f"{lock['seconds']} seconds configured" if lock["status"]=="configured" else lock["status"].replace("_"," ")))
         lines.append("These settings do not prove actual protection or screen-lock behavior.")
         self.device_result.set("\n".join(lines))
+        self.update_review()
 
     def scam(self):
         page=self.pages["scam"]
@@ -146,12 +181,15 @@ class Nexus:
 
     def inspect(self):
         result=link_review(self.url.get())
+        self.link_observation=result["status"]
         self.url.set("")
         self.link_result.set("; ".join(result["indicators"])+"\nNot a safety verdict. Verify the sender through an official channel." if result["indicators"] else "No supported structural indicators. This does not mean the link is safe.")
+        self.update_review()
 
     def review_signs(self):
         result=scam_review([k for k,v in self.flags.items() if v.get()])
         self.scam_result.set(result["action"]+"\nReference: "+FTC)
+        self.update_review()
 
     def privacy(self):
         page=self.pages["privacy"]
@@ -166,6 +204,41 @@ class Nexus:
 
     def update_privacy(self):
         self.privacy_count.set(f"{sum(v.get() for v in self.privacy_done)} of {len(PRIVACY_STEPS)} reviewed — self-reported, session only")
+        self.update_review()
+
+    def review_page(self):
+        page=self.pages["review"]
+        ttk.Label(page,text="Your next actions",style="Section.TLabel").pack(anchor="w")
+        ttk.Label(page,text="Based on this session's limited observations and your own checkmarks. No security score.",wraplength=670,style="Muted.TLabel").pack(anchor="w",pady=4)
+        ttk.Button(page,text="Save action plan (new file)",command=self.save_review).pack(anchor="w",pady=6)
+        self.action_body=ttk.Frame(page)
+        self.action_body.pack(fill="both",expand=True)
+        self.update_review()
+
+    def review_args(self):
+        return (self.device_observation,self.link_observation,sum(v.get() for v in self.flags.values()),sum(v.get() for v in self.privacy_done))
+
+    def update_review(self):
+        if not hasattr(self,"action_body"):
+            return
+        for child in self.action_body.winfo_children():
+            child.destroy()
+        for title,action,target in next_actions(*self.review_args()):
+            line=ttk.Frame(self.action_body)
+            line.pack(fill="x",pady=4)
+            fn=(lambda:self.open_workspace("ready")) if target=="ready" else (lambda t=target:self.tabs.select(self.pages[t]))
+            ttk.Button(line,text=title,width=12,command=fn).pack(side="left",padx=(0,6))
+            ttk.Label(line,text=action,wraplength=470,justify="left").pack(side="left",fill="x",expand=True)
+
+    def save_review(self):
+        path=filedialog.asksaveasfilename(parent=self.root,defaultextension=".txt",filetypes=[("Action plan","*.txt")])
+        if not path:
+            return
+        try:
+            export_session(path,*self.review_args())
+            self.status.set("Session action plan saved. No raw URLs or individual policy values included.")
+        except (OSError,ValueError):
+            self.status.set("Plan not saved. Choose a new filename.")
 
     def close(self):
         if any(p.poll() is None for p in self.children.values()):

@@ -28,3 +28,11 @@ References:
 Unsigned experimental preview. Independent human testing, comprehensive
 device support, browser integration, independent audit and trusted signing
 are outstanding. Existing ML experiments remain research-only.
+
+The Action plan tab combines current-session observations into a prioritized
+set of next steps. Export is explicit, new-file-only, and omits URLs and
+individual policy values. The plan may still imply that a review is needed;
+share it only intentionally. There is no security score or stored history.
+Windows policy queries run off the GUI thread and distinguish NotConfigured
+from disabled. The Windows executable path is derived from the system API,
+and frozen child processes use an independent PyInstaller environment.

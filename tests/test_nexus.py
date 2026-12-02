@@ -1,4 +1,8 @@
 import unittest
+import sys
+import tempfile
+from pathlib import Path
+from nexus_checks import next_actions,export_session,read_firewall
 from nexus_checks import link_review,scam_review,parse_firewall,device_review
 from nexus_desktop import workspace_command
 
@@ -26,7 +30,7 @@ class NexusTests(unittest.TestCase):
         self.assertEqual(workspace_command("vault")[-2:],["--workspace","vault"])
 
     def test_firewall_validation_and_unknown(self):
-        raw='[{"Name":"Domain","Enabled":true},{"Name":"Private","Enabled":false},{"Name":"Public","Enabled":true}]'
+        raw='[{"Name":"Domain","Enabled":"True"},{"Name":"Private","Enabled":"False"},{"Name":"Public","Enabled":"True"}]'
         profiles=parse_firewall(raw)
         self.assertFalse(profiles["Private"])
         with self.assertRaises(ValueError):
@@ -36,3 +40,27 @@ class NexusTests(unittest.TestCase):
         def unavailable():
             raise PermissionError
         self.assertIsNone(device_review("win32",unavailable,lambda:{"status":"unknown","seconds":None})["firewall"])
+
+    def test_unknown_firewall_not_false_and_action_priority(self):
+        raw='[{"Name":"Domain","Enabled":"True"},{"Name":"Private","Enabled":"NotConfigured"},{"Name":"Public","Enabled":"True"}]'
+        profiles=parse_firewall(raw)
+        self.assertIsNone(profiles["Private"])
+        state={"firewall":profiles,"lock":{"status":"configured","seconds":60}}
+        actions=next_actions(state,"review",2,0)
+        self.assertEqual(actions[0][2],"scam")
+        self.assertTrue(any("not verified" in row[1] for row in actions))
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"plan.txt"
+            export_session(path,state,"review",2,0)
+            text=path.read_text(encoding="utf8")
+            self.assertNotIn("60",text)
+            self.assertNotIn("Private",text)
+            with self.assertRaises(FileExistsError):
+                export_session(path,state)
+
+    @unittest.skipUnless(sys.platform=="win32","actual Windows policy query")
+    def test_windows_local_query_smoke(self):
+        result=device_review()
+        self.assertIn("status",result["lock"])
+        if result["firewall"] is not None:
+            self.assertEqual(set(result["firewall"]),{"Domain","Private","Public"})
