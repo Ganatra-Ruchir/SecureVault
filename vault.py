@@ -12,10 +12,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 MAGIC = b"SV2\x00"
+MAGIC_V3 = b"SV3\x00"
+STANDALONE = (MAGIC, MAGIC_V3)
 SALT_SIZE = 16
 MAX_BYTES = 16 * 1024 * 1024
 LEGACY_ITERATIONS = 480000
@@ -141,6 +145,30 @@ class SecureVault:
         )
         return base64.urlsafe_b64encode(kdf.derive(password.encode("utf-8")))
 
+    def _cipher(self, password, prefix, legacy_salt=None):
+        if not isinstance(password,str) or len(password)>1024:
+            raise ValueError("Invalid passphrase")
+        if prefix.startswith(MAGIC_V3):
+            salt=prefix[len(MAGIC_V3):]
+            if len(salt)!=SALT_SIZE:
+                raise ValueError("Invalid SV3 salt")
+            # RFC 9106 second recommended profile. Fixed version parameters;
+            # never trust file-supplied memory or work factors.
+            key=Argon2id(salt=salt,length=32,iterations=3,lanes=4,
+                         memory_cost=64*1024,ad=b"SecureVault-SV3").derive(password.encode("utf8"))
+            return Fernet(base64.urlsafe_b64encode(key))
+        if prefix.startswith(MAGIC):
+            salt=prefix[len(MAGIC):]
+            iterations=NEW_ITERATIONS
+        elif not prefix:
+            salt=legacy_salt
+            iterations=LEGACY_ITERATIONS
+        else:
+            raise ValueError("Unsupported vault format")
+        if not isinstance(salt,bytes) or len(salt)!=SALT_SIZE:
+            raise ValueError("Invalid salt")
+        return Fernet(self._derive_key(password,salt,iterations))
+
     def unlock(self, master_password: str, *, create=True, create_only=False) -> bool:
         self.lock()
         if not isinstance(master_password, str) or (create_only and not create):
@@ -164,21 +192,19 @@ class SecureVault:
             else:
                 if create_only:
                     return False
-                if raw.startswith(MAGIC):
+                if raw.startswith(STANDALONE):
                     prefix = raw[:len(MAGIC) + SALT_SIZE]
                     salt = prefix[len(MAGIC):]
                     token = raw[len(prefix):]
-                    iterations = NEW_ITERATIONS
                 else:
                     # Original format stays readable/writable without migration.
                     # Never invent a replacement salt for existing ciphertext.
                     prefix = b""
                     salt = _read(self.salt_file, SALT_SIZE)
                     token = raw
-                    iterations = LEGACY_ITERATIONS
                 if len(salt) != SALT_SIZE:
                     raise ValueError("Invalid salt")
-                fernet = Fernet(self._derive_key(master_password, salt, iterations))
+                fernet = self._cipher(master_password,prefix,salt if not prefix else None)
                 data = _decode(fernet, token)
             # Publish authenticated state only after the whole operation succeeds.
             self._fernet = fernet
@@ -187,7 +213,7 @@ class SecureVault:
             self._snapshot = raw
             self._legacy_salt = salt if not prefix else None
             return True
-        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError, RuntimeError):
+        except (InvalidToken, OSError, ValueError, TypeError, OverflowError, RecursionError, RuntimeError, UnsupportedAlgorithm, MemoryError):
             self.lock()
             return False
 
@@ -243,17 +269,15 @@ class SecureVault:
             raise ValueError("Choose a different new master password of 15–1024 characters")
         with _writer_lock(self.vault_file):
             self._check_snapshot()
-            old_salt = self._prefix[len(MAGIC):] if self._prefix else self._legacy_salt
-            iterations = NEW_ITERATIONS if self._prefix else LEGACY_ITERATIONS
-            old = Fernet(self._derive_key(current_password, old_salt, iterations))
+            old = self._cipher(current_password,self._prefix,self._legacy_salt)
             try:
                 authenticated = _decode(old, self._snapshot[len(self._prefix):])
             except (InvalidToken, ValueError, TypeError, UnicodeError, RecursionError):
                 self.lock()
                 raise PermissionError("Current master authentication failed")
             salt = os.urandom(SALT_SIZE)
-            prefix = MAGIC + salt
-            new = Fernet(self._derive_key(new_password, salt, NEW_ITERATIONS))
+            prefix = (MAGIC_V3 if self._prefix.startswith(MAGIC_V3) else MAGIC) + salt
+            new = self._cipher(new_password,prefix)
             raw = self._encode(new, prefix, authenticated)
             self._atomic_write(raw)
             self._fernet = new
@@ -274,7 +298,7 @@ class SecureVault:
     def backup(self, destination):
         """Copy authenticated standalone ciphertext without replacing any file."""
         self._require_unlocked()
-        if not self._prefix.startswith(MAGIC):
+        if not self._prefix.startswith(STANDALONE):
             raise ValueError("Legacy backup requires both ciphertext and original salt")
         target = Path(destination).absolute()
         with _writer_lock(self.vault_file):
@@ -293,14 +317,13 @@ class SecureVault:
         source = Path(source).absolute()
         raw = _read(source)
         prefix_size = len(MAGIC) + SALT_SIZE
-        if not raw.startswith(MAGIC) or len(raw) <= prefix_size:
-            raise ValueError("Expected standalone SV2 encrypted backup")
+        if not raw.startswith(STANDALONE) or len(raw) <= prefix_size:
+            raise ValueError("Expected standalone SV2 or SV3 encrypted backup")
         if not isinstance(password, str):
             raise TypeError("Password must be text")
         inspector = cls(source)
         try:
-            salt = raw[len(MAGIC):prefix_size]
-            cipher = Fernet(inspector._derive_key(password, salt, NEW_ITERATIONS))
+            cipher = inspector._cipher(password,raw[:prefix_size])
             try:
                 data = _decode(cipher, raw[prefix_size:])
             except (InvalidToken, ValueError, TypeError, OverflowError, RecursionError) as exc:
@@ -316,6 +339,39 @@ class SecureVault:
                     if _read(target) != raw:
                         raise OSError("Restored copy written but readback verification failed")
             return {"entry_count": count, "restored": destination is not None}
+        finally:
+            inspector.lock()
+
+    @classmethod
+    def migrate_copy(cls, source, destination, current_password, new_password, *, legacy_salt_file="vault.salt"):
+        """Authenticate an existing vault and publish a NEW SV3 copy only.
+
+        No in-place migration, plaintext output or changes to the original.
+        Older clients cannot read SV3; keep source and original legacy salt.
+        """
+        if not isinstance(new_password,str) or not 15<=len(new_password)<=1024:
+            raise ValueError("Choose a new passphrase of 15–1024 characters")
+        source=Path(source).absolute()
+        target=Path(destination).absolute()
+        if target.exists() or target.is_symlink():
+            raise FileExistsError("Choose a new destination")
+        inspector=cls(source,legacy_salt_file)
+        try:
+            if not inspector.unlock(current_password,create=False):
+                raise ValueError("Source authentication failed")
+            with _writer_lock(source):
+                inspector._check_snapshot()
+                prefix=MAGIC_V3+os.urandom(SALT_SIZE)
+                cipher=inspector._cipher(new_password,prefix)
+                raw=inspector._encode(cipher,prefix,inspector._data)
+                # Authenticate candidate before publication and compare exact data.
+                if _decode(cipher,raw[len(prefix):])!=inspector._data:
+                    raise ValueError("Candidate validation failed")
+                with _writer_lock(target):
+                    inspector._atomic_write(raw,create=True,destination=target)
+                    if _read(target)!=raw:
+                        raise OSError("Migrated copy created but readback not verified")
+                return {"entry_count":len(inspector._data["passwords"]),"format":"SV3"}
         finally:
             inspector.lock()
 

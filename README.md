@@ -245,3 +245,9 @@ Sentinel incident cases: capture bounded evidence checkpoints and self-reported
 follow-through, then explicitly save/open an authenticated encrypted copy.
 Historical cases never replace live observations. CI emits runtime dependency
 inventory and security reports; builds remain unsigned experimental previews.
+
+Experimental SV3 migration (CLI): `securevault old.enc --migrate-copy new.enc`
+creates a separate authenticated Argon2id-derived Fernet vault. Original and
+legacy salt are preserved. SV2 remains the default creation format; SV3
+requires a compatible build. Never delete the original before verifying and
+backing up the new copy.

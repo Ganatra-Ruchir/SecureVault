@@ -1,5 +1,5 @@
 # SecureVault Dependencies
 # Install with: pip install -r requirements.txt
 
-cryptography>=41.0.0
+cryptography>=44.0.0
 colorama>=0.4.6
