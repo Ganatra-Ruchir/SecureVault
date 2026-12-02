@@ -115,3 +115,6 @@ Native typed login records now preserve multiple accounts for one service via UU
 - ML training entry point uses authorized dataset hashes, temporal gap, disjoint campaign labels, duplicate text rejection and aggregate baseline reporting. No contemporary Indian dataset, trained transformer, deployed model or independent validation supplied.
 - Read-only Windows posture checks and evidence manifests. Unknown checks remain unknown, no auto-remediation or uploads.
 - Platform prototypes: MV3 activeTab origin comparison with no credential access or network permissions; Android share-sheet review of explicitly shared text, no Internet or background collection permission. Android uses a small separate rule subset; no parity, native vault, QR scan or real-device validation claimed. Source only pending build/device checks.
+
+### Native desktop vertical slice
+Separate Tauri 2 desktop preview with local-only bundled UI, explicit create/unlock, credential listing, save/reveal/remove, offline health counts, lock on focus loss and idle checks. It uses the Rust core, not the legacy vault. The preview has not yet been compiled or independently reviewed. Remaining: accessible multilingual UI, onboarding, OS-session lock, device unlock, TOTP provisioning, import UI, browser/Android vault integration, and release signing.
