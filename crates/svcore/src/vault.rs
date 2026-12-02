@@ -71,6 +71,24 @@ impl Vault {
         Ok(c)
     }
 
+    pub(crate) fn insert_batch(&mut self,collection:Collection,kind:u16,schema:u16,items:Vec<Zeroizing<Vec<u8>>>)->Result<Vec<Context>,Error>{
+        if items.len()>10000 {return Err(Error::InvalidCredential);}
+        let mut records=Vec::with_capacity(items.len());
+        for plain in items {
+            let mut record_id=[0;16];
+            getrandom::getrandom(&mut record_id).map_err(|_|keystone::Error::Randomness)?;
+            record_id[6]=(record_id[6]&0x0f)|0x40;
+            record_id[8]=(record_id[8]&0x3f)|0x80;
+            records.push((Context{vault_id:self.id,record_id,collection,kind,schema,revision:1},plain));
+        }
+        self.store.insert_batch(&self.key,&records)?;
+        Ok(records.into_iter().map(|(c,_)|c).collect())
+    }
+
+    pub fn remove(&mut self,context:&Context)->Result<(),Error>{
+        Ok(self.store.remove(&self.key,context)?)
+    }
+
     pub fn update(&mut self,previous:&Context,plaintext:&[u8])->Result<Context,Error>{
         let c=Context{revision:previous.revision.checked_add(1).ok_or(db::Error::InvalidRevision)?,..*previous};
         self.store.put(&self.key,&c,Some(previous.revision),plaintext)?;

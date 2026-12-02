@@ -86,6 +86,32 @@ impl Store {
         Ok(())
     }
 
+    /// Atomic insert-only batch. Encrypt and validate every item before committing.
+    pub(crate) fn insert_batch(&mut self,key:&[u8;32],items:&[(Context,Zeroizing<Vec<u8>>)]) -> Result<(),Error>{
+        if items.len()>10000 {return Err(Error::InvalidRevision);}
+        let tx=self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for (context,plain) in items {
+            if context.vault_id!=self.vault_id || context.revision!=1 {return Err(Error::InvalidRevision);}
+            let blob=record::seal(key,context,plain)?;
+            let changed=tx.execute("INSERT INTO guardian_records_v1(vault_id,record_id,collection,kind,schema_version,revision,ciphertext) VALUES(?1,?2,?3,?4,?5,1,?6) ON CONFLICT(vault_id,record_id) DO NOTHING",params![&context.vault_id[..],&context.record_id[..],context.collection.code(),context.kind,context.schema,blob])?;
+            if changed!=1 {return Err(Error::Conflict);}
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Delete an exact authenticated revision. No guarantee of physical erasure.
+    pub(crate) fn remove(&mut self,key:&[u8;32],context:&Context)->Result<(),Error>{
+        let revision=self.revision(context)?;
+        let tx=self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let blob:Option<Vec<u8>>=tx.query_row("SELECT ciphertext FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND collection=?3 AND kind=?4 AND schema_version=?5 AND revision=?6 AND length(ciphertext) BETWEEN 40 AND 1048616",params![&context.vault_id[..],&context.record_id[..],context.collection.code(),context.kind,context.schema,revision],|r|r.get(0)).optional()?;
+        let _plain=record::open(key,context,&blob.ok_or(Error::NotFound)?)?;
+        let changed=tx.execute("DELETE FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND revision=?3",params![&context.vault_id[..],&context.record_id[..],revision])?;
+        if changed!=1 {return Err(Error::Conflict);}
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Return untrusted metadata for at most 100 records. A caller must
     /// authenticate each selected record with get() before displaying content.
     pub fn list_contexts(&self, collection: Collection, after: Option<[u8;16]>, limit: usize) -> Result<Vec<Context>,Error> {

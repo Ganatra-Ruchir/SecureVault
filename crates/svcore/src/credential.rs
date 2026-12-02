@@ -63,6 +63,13 @@ impl Vault {
     pub fn add_login(&mut self,item:&Credential)->Result<Context,Error>{
         self.new_record(Collection::Logins,LOGIN_KIND,LOGIN_SCHEMA,&item.encode()?)
     }
+    /// All-or-nothing import of validated typed credentials.
+    pub fn import_logins(&mut self,items:&[Credential])->Result<Vec<Context>,Error>{
+        if items.len()>10000 {return Err(Error::InvalidCredential);}
+        let encoded=items.iter().map(Credential::encode).collect::<Result<Vec<_>,_>>()?;
+        self.insert_batch(Collection::Logins,LOGIN_KIND,LOGIN_SCHEMA,encoded)
+    }
+
     pub fn read_login(&self,context:&Context)->Result<Credential,Error>{
         if !is_login(context){return Err(Error::InvalidCredential);}
         let raw=self.read(context)?;
