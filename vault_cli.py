@@ -8,6 +8,7 @@ from pathlib import Path
 from password_generator import PasswordGenerator
 from vault import SecureVault
 from durable_storage import PublicationUncertain
+from backup_worker import verify_in_worker
 from cryptography.exceptions import UnsupportedAlgorithm
 
 
@@ -124,7 +125,7 @@ def main():
             return 1
     if args.verify_backup or args.restore_to is not None:
         try:
-            result=SecureVault.verify_backup(args.vault_file,secret("Backup master password: "),args.restore_to)
+            result=verify_in_worker(args.vault_file,secret("Backup master password: "),args.restore_to)
             print(f"Authenticated backup: {result['entry_count']} entries. Freshness not verified.")
             if result["restored"]:
                 print("Restored separate encrypted copy.")

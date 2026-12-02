@@ -334,6 +334,8 @@ class Nexus:
 
 
 def main():
+    import multiprocessing
+    multiprocessing.freeze_support()
     parser=argparse.ArgumentParser(description="SecureVault Nexus personal security center")
     parser.add_argument("--workspace",choices=WORKSPACES)
     parser.add_argument("--self-test",action="store_true")

@@ -94,3 +94,14 @@ rather than retry blindly. Windows lacks portable directory flushing in this
 implementation. This is not a guarantee against hardware power loss,
 untrusted local filesystem races, rollback, or malicious same-user processes.
 Fault-injection tests simulate flush errors before and after publication.
+
+### One-shot backup worker
+Desktop and CLI backup authentication and explicitly authorized encrypted
+restore use a spawned local process with a bounded aggregate response and
+30-second timeout. No credentials or raw contents returned; passphrase is
+transferred through multiprocessing's private startup channel, not argv or
+environment. Timeout/failure may leave an already published encrypted output;
+inspect it rather than deleting it. Packaged vault self-tests exercise the
+worker. This limits worker lifetime but does not isolate the interactive
+vault, secure parent memory, sandbox the OS process or provide a TPM-backed
+key. Same-user processes remain outside the threat guarantee.
