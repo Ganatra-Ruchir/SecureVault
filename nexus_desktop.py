@@ -12,6 +12,7 @@ from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLA
 
 from nexus_history_view import ReviewCycle
 from document_safe_view import DocumentSafe
+from rehearsal_view import Rehearsal
 
 BG="#F5F6F1"
 INK="#172F29"
@@ -97,12 +98,12 @@ class Nexus:
             ("02  Review a suspicious link","Inspect warning signs without visiting it.",lambda:self.tabs.select(self.pages["scam"])),
             ("03  Protect your privacy","Review permissions and household habits.",lambda:self.tabs.select(self.pages["privacy"])),
             ("04  Secure your accounts","Open your existing encrypted vault.",lambda:self.open_workspace("vault")),
-            ("05  Recover from emergencies","Lost phone, account recovery and backup drill.",lambda:self.open_workspace("ready")),
+            ("05  Recovery rehearsal","Practice emergency readiness before device loss.",self.open_rehearsal),
             ("06  Protect your documents","Encrypted copies and integrity reviews.",lambda:self.tabs.select(self.pages["documents"])),
         ]
         self.home_buttons=[]
         self.home_status=[]
-        self.home_status_values=("Not checked","Not checked","0/6 reviewed","Separate vault","Separate recovery","Encrypted document safe")
+        self.home_status_values=("Not checked","Not checked","0/6 reviewed","Separate vault","Practice & recovery","Encrypted document safe")
         for i,(title,desc,fn) in enumerate(entries):
             cell=ttk.Frame(page,style="Card.TFrame",padding=6)
             cell.grid(row=i//2,column=i%2,sticky="nsew",padx=3,pady=3)
@@ -117,6 +118,13 @@ class Nexus:
             button.pack(side="right")
             ttk.Label(footer,textvariable=status,style="Card.TLabel",font=("TkDefaultFont",9),wraplength=195).pack(side="left",fill="x",expand=True)
             self.home_buttons.append(button)
+
+    def open_rehearsal(self):
+        if getattr(self,"rehearsal",None) is not None and self.rehearsal.window.winfo_exists():
+            self.rehearsal.window.lift()
+            return
+        self.rehearsal=Rehearsal(self.root)
+        ttk.Button(self.rehearsal.window,text="Open emergency response and backup drills",command=lambda:self.open_workspace("ready")).pack(side="bottom",pady=4)
 
     def open_workspace(self,name):
         existing=self.children.get(name)

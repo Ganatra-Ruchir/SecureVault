@@ -221,3 +221,7 @@ Emergency kit (Nexus Safe): protect up to 30 selected documents in one
 portable encrypted archive (32 MiB combined), authenticate its complete
 contents, recover to a fresh folder, or create a new passphrase-protected
 copy. Recovery output is plaintext; no original is deleted or overwritten.
+
+Recovery rehearsal: four tabletop emergency scenarios and six generic
+self-assessment questions. Unknowns are never treated as verified readiness.
+Export a blank practice plan; no personal answers are saved.
