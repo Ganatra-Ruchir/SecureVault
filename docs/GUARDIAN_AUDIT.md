@@ -33,8 +33,8 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W20 | Irrelevant CPU research | Open | Archive research without breaking users; remove from consumer UX |
 | W21 | Analyst-only forensics | Partial | Consent-based incident playbooks, redacted evidence exports |
 | W22 | Self-reported readiness | Partial | Measured restore and trustee verification drills |
-| W23 | Disconnected apps | Open | Shared lock state, lifecycle and migration tests |
-| W24 | Accessibility and language | Open | Accessible localized UI, manual screen-reader and usability tests |
+| W23 | Disconnected apps | Partial | Shared lock state, lifecycle and migration tests |
+| W24 | Accessibility and language | Partial | Accessible localized UI, manual screen-reader and usability tests |
 | W25 | No real-use validation | Open | Honest model card, informed consent, ethical beta |
 | W26 | No human review | Partial | Draft PR, external reviewer, enforced branch rules and soak/retest |
 | W27 | Weak test assurance | Partial | Regression cases added; coverage, fuzzing, mutation and fault injection still needed |
@@ -58,7 +58,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 
 | Feature | Status on Guardian review branch |
 |---|---|
-| F01 Check this | Partial: paste text and UPI URI; QR image, OCR, APK routing not done |
+| F01 Check this | Partial: paste text and UPI URI plus Android share-text source; QR image, OCR, APK routing not done |
 | F02 Multilingual model | Partial: contextual rules only, no trained model |
 | F03 Explanations | Partial: fired rule categories and actions; span attribution missing |
 | F04 UPI/QR direction | Partial: strict pasted pay URI parser; QR image decoding and curated corpus missing |
@@ -89,7 +89,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F29 Verifiable releases | Open |
 | F30 Public evaluation | Partial: hashed prediction harness, fixed threshold, per-type/language aggregate metrics, average precision and ECE. No modern dataset, trained model or independent validation |
 | F31 DPDP assistant | Open |
-| F32 Accessible multilingual interface | Open |
+| F32 Accessible multilingual interface | Partial: local Tauri desktop and Android preview with labels/focus styling; translations, TTS and accessibility audit pending |
 
 Manual desktop controls in message review are prototypes. They never launch a payment URI, listen to calls, monitor payment apps, collect account credentials or transmit data. The graph currently accepts aliases in JSON; a guided visual editor remains necessary. The prediction harness accepts pseudonymous IDs and scores only; it does not prove campaign independence or calibrate a model. All new changes require CI and review.
 
@@ -118,3 +118,5 @@ Native typed login records now preserve multiple accounts for one service via UU
 
 ### Native desktop vertical slice
 Separate Tauri 2 desktop preview with local-only bundled UI, explicit create/unlock, credential listing, save/reveal/remove, offline health counts, lock on focus loss and idle checks. It uses the Rust core, not the legacy vault. The preview has not yet been compiled or independently reviewed. Remaining: accessible multilingual UI, onboarding, OS-session lock, device unlock, TOTP provisioning, import UI, browser/Android vault integration, and release signing.
+
+Platform build checks have been added for Tauri, Android, browser syntax and stock-age interoperability. See [preview build instructions](GUARDIAN_BUILD.md) and [model card](../ml/model_card.md). Results must be checked for the exact revision; none constitutes product certification.

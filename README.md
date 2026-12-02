@@ -253,3 +253,7 @@ legacy salt are preserved. SV2 remains the default creation format; SV3
 requires a compatible build. Never delete the original before verifying and
 backing up the new copy.
 The locked desktop screen for an existing vault also provides **Create upgraded vault copy**. The source is never replaced.
+
+## Guardian development branch
+
+See [Guardian preview build instructions](docs/GUARDIAN_BUILD.md) for the native CLI, Tauri desktop, Android share-text, browser origin checker, migration and document tools. Experimental; not a release or audit certification.

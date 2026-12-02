@@ -13,7 +13,7 @@ async function refresh(){
     const label=document.createElement("span");label.textContent=item.label+" — "+item.account;row.append(label);
     const actions=document.createElement("div");
     const reveal=document.createElement("button");reveal.textContent="Reveal";reveal.addEventListener("click",async()=>{try{clearSecret();const value=await invoke("reveal",{recordId:item.id,revision:item.revision});$("secret").textContent=value;$("secret").hidden=false;secretTimer=setTimeout(clearSecret,15000);}catch{locked();status("Vault locked or record changed.");}});actions.append(reveal);
-    const del=document.createElement("button");del.textContent="Remove";del.addEventListener("click",async()=>{if(!confirm("Remove this account from the encrypted vault?"))return;try{await invoke("remove",{recordId:item.id,revision:item.revision});await refresh();}catch{status("Removal failed; refresh or unlock again.");}});actions.append(del);
+    const del=document.createElement("button");del.textContent="Remove";del.addEventListener("click",async()=>{if(del.dataset.confirm!=="yes"){del.dataset.confirm="yes";del.textContent="Confirm remove";setTimeout(()=>{del.dataset.confirm="";del.textContent="Remove";},5000);return;}try{await invoke("remove",{recordId:item.id,revision:item.revision});await refresh();}catch{status("Removal failed; refresh or unlock again.");}});actions.append(del);
     row.append(actions);$("items").append(row);
   }
   $("metrics").replaceChildren();
