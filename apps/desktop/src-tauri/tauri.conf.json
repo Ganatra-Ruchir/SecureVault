@@ -1,0 +1,27 @@
+{
+  "productName": "SecureVault Guardian",
+  "version": "0.1.0",
+  "identifier": "org.securevault.guardian.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "SecureVault Guardian — Preview",
+        "width": 1060,
+        "height": 740,
+        "minWidth": 640,
+        "minHeight": 500
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

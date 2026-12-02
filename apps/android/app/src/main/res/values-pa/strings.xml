@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — ਸੁਨੇਹਾ ਜਾਂਚੋ</string>
+  <string name="help">ਸ਼ੱਕੀ ਸੁਨੇਹਾ ਪੇਸਟ ਜਾਂ ਸਾਂਝਾ ਕਰੋ। ਸਿਰਫ਼ ਸਥਾਨਕ ਨਿਯਮ। ਭੇਜਣ ਵਾਲੇ ਦੀ ਪਛਾਣ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ।</string>
+  <string name="input">ਜਾਂਚਣ ਲਈ ਸੁਨੇਹਾ</string>
+  <string name="review">ਸੁਨੇਹਾ ਜਾਂਚੋ</string>
+  <string name="clear">ਮਿਟਾਓ</string>
+  <string name="invalid">4096 ਅੱਖਰਾਂ ਦੇ ਅੰਦਰ ਸੁਨੇਹਾ ਲਿਖੋ।</string>
+  <string name="warning">ਚੇਤਾਵਨੀ ਦੇ ਸੰਕੇਤ ਮਿਲੇ। ਰੁਕੋ ਅਤੇ ਸੁਤੰਤਰ ਤੌਰ ਤੇ ਜਾਂਚੋ। ਸਿਰਫ਼ ਪੈਸੇ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ UPI PIN ਨਾ ਭਰੋ।</string>
+  <string name="inconclusive">ਸਮਰਥਿਤ ਚੇਤਾਵਨੀ ਸੰਕੇਤ ਨਹੀਂ ਮਿਲੇ। ਇਹ ਸੁਰੱਖਿਆ ਦਾ ਸਬੂਤ ਨਹੀਂ ਹੈ। ਸੁਤੰਤਰ ਤੌਰ ਤੇ ਜਾਂਚੋ।</string>
+  <string name="shared_invalid">ਸਾਂਝਾ ਸੁਨੇਹਾ ਨਹੀਂ ਹੈ ਜਾਂ ਸੀਮਾ ਤੋਂ ਵੱਧ ਹੈ।</string>
+  <string name="payment_check">ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚੋ</string>
+  <string name="payment_warning">ਭੁਗਤਾਨ ਚੇਤਾਵਨੀ: ਰੁਕੋ ਅਤੇ ਪ੍ਰਾਪਤਕਰਤਾ ਦੀ ਜਾਂਚ ਕਰੋ। ਸਿਰਫ਼ ਪੈਸੇ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ UPI PIN ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।</string>
+</resources>

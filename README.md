@@ -226,10 +226,11 @@ Recovery rehearsal: four tabletop emergency scenarios and six generic
 self-assessment questions. Unknowns are never treated as verified readiness.
 Export a blank practice plan; no personal answers are saved.
 
-Scam review includes an offline message explanation assistant. Fixed English
-warning categories, no message storage or safety verdict. Historical SMS spam
-benchmark reports precision, recall and false-positive rate separately; it is
-not a modern scam detection benchmark.
+Scam review includes an offline message explanation assistant. Experimental contextual English, Hindi, Gujarati and Hinglish warning
+indicators include Indian scam patterns, bare links and limited brand-domain
+checks. No message storage, link fetching or safety verdict. Historical SMS spam
+benchmark reports precision, recall, false-positive rate and Wilson intervals;
+it is not a modern scam detection benchmark. See [Guardian audit remediation](docs/GUARDIAN_AUDIT.md).
 
 Historical SMS benchmark: `python scam_benchmark.py --dataset-zip PATH` uses
 a locally acquired original UCI archive, verifies its corpus SHA-256 and
@@ -252,3 +253,7 @@ legacy salt are preserved. SV2 remains the default creation format; SV3
 requires a compatible build. Never delete the original before verifying and
 backing up the new copy.
 The locked desktop screen for an existing vault also provides **Create upgraded vault copy**. The source is never replaced.
+
+## Guardian development branch
+
+See [Guardian preview build instructions](docs/GUARDIAN_BUILD.md) for the native CLI, Tauri desktop, Android share-text, browser origin checker, migration and document tools. Experimental; not a release or audit certification.

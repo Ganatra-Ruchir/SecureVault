@@ -1,0 +1,3 @@
+-r requirements.txt
+Pillow>=11,<13
+shamir-mnemonic==0.3.0

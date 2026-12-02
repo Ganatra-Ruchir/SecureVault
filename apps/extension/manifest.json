@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Guardian Origin Check",
+  "version": "0.1.0",
+  "description": "Compare an HTTPS origin and explicitly fill a selected login form. No background collection or network requests.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

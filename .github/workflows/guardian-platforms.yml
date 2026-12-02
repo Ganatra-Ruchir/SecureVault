@@ -1,0 +1,65 @@
+name: Guardian platform previews
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'crates/**'
+      - 'guardian_documents.py'
+      - 'guardian_evidence.py'
+      - 'tests/test_guardian_documents_evidence.py'
+      - '.github/workflows/guardian-platforms.yml'
+permissions:
+  contents: read
+jobs:
+  desktop-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - run: node --check apps/desktop/ui/app.js
+  android-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install verified Gradle distribution
+        run: |
+          curl --fail --location --silent --show-error https://services.gradle.org/distributions/gradle-8.9-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
+      - name: Build development APK (debug signing only)
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT" ANDROID_SDK_ROOT="$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          gradle -p apps/android :app:assembleDebug --no-daemon
+  age-interop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: sudo apt-get update && sudo apt-get install -y age
+      - run: python3 -m unittest discover -s tests -p test_guardian_documents_evidence.py -v
+  extension-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check apps/extension/popup.js
+      - run: python3 -m json.tool apps/extension/manifest.json
+
+  optional-recovery-and-masking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 -m venv .guardian-preview-env
+      - run: .guardian-preview-env/bin/python -m pip install -r requirements-guardian-preview.txt
+      - run: .guardian-preview-env/bin/python -m unittest discover -s tests -p test_guardian_recovery.py -v
+      - run: .guardian-preview-env/bin/python -m unittest discover -s tests -p test_guardian_remaining.py -v

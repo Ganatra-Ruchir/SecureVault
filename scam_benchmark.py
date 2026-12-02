@@ -8,6 +8,7 @@ import hashlib
 from pathlib import Path
 import io
 import json
+import math
 import urllib.request
 import zipfile
 from scam_assistant import review_message
@@ -48,6 +49,18 @@ def load(dataset_zip=None):
     return rows,hashlib.sha256(content).hexdigest(),len(groups)-len(rows)
 
 
+def wilson(success, total):
+    """95% Wilson interval; descriptive, not a campaign-cluster interval."""
+    if not total:
+        return None
+    z = 1.95996398454
+    p = success / total
+    denominator = 1 + z*z/total
+    centre = (p + z*z/(2*total))/denominator
+    radius = z*math.sqrt(p*(1-p)/total + z*z/(4*total*total))/denominator
+    return [round(max(0., centre-radius), 6), round(min(1., centre+radius), 6)]
+
+
 def evaluate(rows):
     counts=dict(tp=0,fp=0,tn=0,fn=0)
     skipped=0
@@ -68,6 +81,8 @@ def evaluate(rows):
     return {"counts":counts,"evaluated":sum(counts.values()),"invalid_inputs":skipped,"invalid_by_label":abstained,
             "balanced_accuracy":round((t/(t+m)+n/(n+f))/2,6) if t+m and n+f else None,
             "precision":div(t,t+f),"recall":div(t,t+m),"false_positive_rate":div(f,f+n),
+            "recall_ci95":wilson(t,t+m),"false_positive_rate_ci95":wilson(f,f+n),
+            "precision_ci95":wilson(t,t+f),
             "f1":div(2*t,2*t+f+m),"accuracy":div(t+n,t+f+n+m),
             "always_ham_accuracy":div(f+n,t+f+n+m)}
 
@@ -82,8 +97,8 @@ def main():
         raise RuntimeError("Corpus unexpectedly incomplete")
     result.update({"dataset":"UCI SMS Spam Collection (2012; spam/ham, not scam labels)",
                    "source":SOURCE,"corpus_sha256":digest,"conflicting_normalized_messages":conflicts,
-                   "method":"Fixed English rules with Unicode normalization; normalized deduplicated corpus; no fitting; invalid inputs counted as not flagged",
-                   "limitation":"Historical SMS spam proxy only; no contemporary scam, language or sender-authenticity validation."})
+                   "method":"Fixed contextual multilingual rules with Unicode normalization; normalized deduplicated corpus; no fitting; invalid inputs counted as not flagged",
+                   "limitation":"Historical SMS spam proxy only; no contemporary scam, language or sender-authenticity validation. Wilson intervals assume independent rows; campaign clustering and drift are not captured."})
     print(json.dumps(result,indent=2))
 
 

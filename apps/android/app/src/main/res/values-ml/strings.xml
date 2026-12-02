@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — സന്ദേശം പരിശോധിക്കുക</string>
+  <string name="help">സംശയകരമായ സന്ദേശം പേസ്റ്റ് ചെയ്യുകയോ പങ്കിടുകയോ ചെയ്യുക. പ്രാദേശിക നിയമങ്ങൾ മാത്രം. അയച്ചയാളുടെ തിരിച്ചറിയൽ പരിശോധിച്ചിട്ടില്ല.</string>
+  <string name="input">പരിശോധിക്കാനുള്ള സന്ദേശം</string>
+  <string name="review">സന്ദേശം പരിശോധിക്കുക</string>
+  <string name="clear">മായ്ക്കുക</string>
+  <string name="invalid">4096 അക്ഷരത്തിനുള്ളിൽ സന്ദേശം നൽകുക.</string>
+  <string name="warning">മുന്നറിയിപ്പ് സൂചനകൾ കണ്ടെത്തി. നിർത്തി സ്വതന്ത്രമായി പരിശോധിക്കുക. പണം സ്വീകരിക്കാൻ മാത്രം UPI PIN നൽകരുത്.</string>
+  <string name="inconclusive">പിന്തുണയ്ക്കുന്ന മുന്നറിയിപ്പ് സൂചനകൾ കണ്ടെത്തിയില്ല. ഇത് സുരക്ഷയുടെ തെളിവല്ല. സ്വതന്ത്രമായി പരിശോധിക്കുക.</string>
+  <string name="shared_invalid">പങ്കിട്ട സന്ദേശം ഇല്ല അല്ലെങ്കിൽ പരിധി കവിഞ്ഞു.</string>
+  <string name="payment_check">പണമടയ്ക്കുന്നതിന് മുമ്പ് പരിശോധിക്കുക</string>
+  <string name="payment_warning">പണമടയ്ക്കൽ മുന്നറിയിപ്പ്: നിർത്തി സ്വീകർത്താവിനെ പരിശോധിക്കുക. പണം സ്വീകരിക്കാൻ മാത്രം UPI PIN ആവശ്യമില്ല.</string>
+</resources>
