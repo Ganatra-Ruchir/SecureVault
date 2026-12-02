@@ -1,0 +1,31 @@
+name: Guardian native core
+on:
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - '.github/workflows/guardian-core.yml'
+  push:
+    branches: [main, 'guardian/**']
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - '.github/workflows/guardian-core.yml'
+permissions:
+  contents: read
+jobs:
+  native-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: rustc --version
+      - run: cargo --version
+      - run: cargo test --workspace --all-targets --release
+      - run: cargo clippy --workspace --all-targets
