@@ -57,7 +57,7 @@ impl Store {
             // Authenticate the existing ciphertext before replacing it. A caller
             // using the wrong key must not be allowed to destroy a record.
             let existing: Option<Vec<u8>> = tx.query_row(
-                "SELECT ciphertext FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND collection=?3 AND kind=?4 AND schema_version=?5 AND revision=?6",
+                "SELECT ciphertext FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND collection=?3 AND kind=?4 AND schema_version=?5 AND revision=?6 AND length(ciphertext) BETWEEN 40 AND 1048616",
                 params![&context.vault_id[..], &context.record_id[..], context.collection.code(), context.kind, context.schema, old],
                 |row| row.get(0),
             ).optional()?;
@@ -83,7 +83,7 @@ impl Store {
     pub fn get(&self, key: &[u8;32], context: &Context) -> Result<Zeroizing<Vec<u8>>, Error> {
         let revision = self.revision(context)?;
         let blob: Option<Vec<u8>> = self.db.query_row(
-            "SELECT ciphertext FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND collection=?3 AND kind=?4 AND schema_version=?5 AND revision=?6",
+            "SELECT ciphertext FROM guardian_records_v1 WHERE vault_id=?1 AND record_id=?2 AND collection=?3 AND kind=?4 AND schema_version=?5 AND revision=?6 AND length(ciphertext) BETWEEN 40 AND 1048616",
             params![&context.vault_id[..], &context.record_id[..], context.collection.code(), context.kind, context.schema, revision],
             |row| row.get(0),
         ).optional()?;
