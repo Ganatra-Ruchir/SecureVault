@@ -20,3 +20,7 @@ Status: implementation prototype awaiting external cryptographic review. Existin
 - Test official known-answer vectors, malformed inputs, context substitutions, crash injection, replay, migration and interoperability.
 - Freeze legacy writes only after migration UX and preservation of all ten formats are verified; never overwrite originals.
 - Commit Cargo.lock, audit dependency graph, establish reproducible signed builds, and test real Windows/Android hardware before release.
+
+## SQLite persistence prototype
+
+The caller supplies an explicitly opened SQLite connection. A strict table stores context metadata and ciphertext, with FULL synchronous mode. Insertions are no-clobber; updates authenticate the previous record and compare-and-swap its revision in an immediate transaction. Reads require exact expected context. No final on-disk format, WAL policy, database identity authentication, rollback witness, schema migration, hardware key wrapper or streaming file support is implemented. A whole-database replacement can still replay valid ciphertext. This module is not wired into the legacy app.
