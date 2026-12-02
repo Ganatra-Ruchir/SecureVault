@@ -33,6 +33,13 @@ impl Store {
         Ok(Self { db, vault_id })
     }
 
+    /// Attach an already initialized store without creating missing tables.
+    pub(crate) fn attach(db: Connection, vault_id: [u8;16]) -> Result<Self, Error> {
+        db.pragma_update(None, "trusted_schema", "OFF")?;
+        db.pragma_update(None, "synchronous", "FULL")?;
+        Ok(Self { db, vault_id })
+    }
+
     fn revision(&self, context: &Context) -> Result<i64, Error> {
         if self.vault_id != context.vault_id || context.revision == 0 {
             return Err(Error::InvalidRevision);

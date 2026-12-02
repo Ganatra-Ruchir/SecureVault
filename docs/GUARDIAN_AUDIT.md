@@ -70,7 +70,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F10 Signed offline threat packs | Open |
 | F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
 | F12 Autofill | Open |
-| F13 Passkeys/TOTP/import | Open |
+| F13 Passkeys/TOTP/import | Partial: RFC 6238 native TOTP core and Appendix B test vectors; provisioning UI, secure seed storage, passkeys and import/export pending |
 | F14 Password health | Open |
 | F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
 | F16 Secure clipboard | Open |
@@ -101,3 +101,6 @@ Manual desktop controls in message review are prototypes. They never launch a pa
 - Native tests cover tampering, wrong keys, context substitutions, KDF separation, stale revisions and wrong-key overwrite rejection. These are tests written, not claims of a passing native CI run until results are observed.
 - Risk-window retention fixed at exactly 24 hours after the previous CI failure.
 - No existing Python vault format, application data or release was changed. External rollback witness, WAL/crash injection, streaming, hardware unlock, legacy import and application integration remain open. See [Keystone draft](KEYSTONE_SPEC.md).
+
+## Fourth slice — native lifecycle and authentication
+Explicit create/open APIs, authenticated wrapped-key header, random UUID v4 record IDs, per-record updates and consuming lock. No automatic creation on open. RFC 6238 TOTP code generation with SHA-1/256/512 and standard test vectors. These are native library prototypes, not yet a user-facing vault or a hardware-backed authenticator. No legacy conversion or production claims. CI must validate this exact revision.

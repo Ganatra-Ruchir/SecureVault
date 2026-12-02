@@ -2,3 +2,5 @@
 #![forbid(unsafe_code)]
 pub mod keystone;
 pub mod store;
+pub mod vault;
+pub mod totp;
