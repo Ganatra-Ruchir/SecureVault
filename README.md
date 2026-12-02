@@ -194,3 +194,8 @@ plain-language guide for preparing for a digital emergency, losing a phone,
 suspected account takeover, or computer failure. Four guided checklists,
 next steps and generic printable action plans; no personal data required.
 See [scope and guidance](docs/READY.md). Checkmarks are self-reported.
+
+Ready also provides explicit local checks for a harmless backup-restore
+practice file and the documented Windows inactivity-lock policy. Measured
+results are separate from self-reported checkmarks; no account access or
+claim of complete recovery.
