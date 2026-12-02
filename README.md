@@ -235,3 +235,8 @@ Historical SMS benchmark: `python scam_benchmark.py --dataset-zip PATH` uses
 a locally acquired original UCI archive, verifies its corpus SHA-256 and
 reports only aggregates. This is an educational warning baseline, not a
 trained or independently validated fraud classifier.
+
+Sentinel foundation preview: Nexus action planning now uses a shared bounded
+session evidence contract. Evidence details distinguish observed settings,
+inferred warning signs, reported responses and unknowns. No persistent case
+store or new cryptographic broker is included yet.
