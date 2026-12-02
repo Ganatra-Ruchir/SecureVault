@@ -16,9 +16,9 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W03 | Indian scams and transactional false alarms | Partial | Audit regressions plus independent real transactional/scam samples |
 | W04 | Bare links missed | Partial | PSL-backed tokenizer, Unicode/obfuscation and false-positive suite |
 | W05 | Brand lookalikes | Partial | Verified signed domain list, PSL/UTS39, adversarial corpus and direct link UI parity |
-| W06 | Fernet and misleading claims | Open | Context-bound audited record AEAD, correct claims on all surfaces |
-| W07 | PBKDF2 default | Open | Argon2id default with explicit migration, calibrated floors and compatibility |
-| W08 | Ten formats, eight secrets | Open | Reviewed key hierarchy and all legacy import fixtures |
+| W06 | Fernet and misleading claims | Partial | Context-bound audited record AEAD, correct claims on all surfaces |
+| W07 | PBKDF2 default | Partial | Argon2id default with explicit migration, calibrated floors and compatibility |
+| W08 | Ten formats, eight secrets | Partial | Reviewed key hierarchy and all legacy import fixtures |
 | W09 | Emergency access | Open | Reviewed threshold recovery, stock-age interop and trustee drills |
 | W10 | Hard-link publication on USB | Separate | PR #20 is open; real FAT32/exFAT/SMB failure and crash tests required |
 | W11 | Whole-file memory limits | Open | Streaming authenticated blobs, bounded memory and interrupted writes |
@@ -27,7 +27,7 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W14 | Password health | Open | Guessability, privacy-preserving breach checks, 2FA coverage |
 | W15 | Passphrase list unavailable | Open | Licensed bundled verified list and entropy tests |
 | W16 | Implicit vault creation | Open | Explicit creation across CLI/UI/API, tests and migration notes |
-| W17 | Secrets in Python memory | Open | Reviewed native core, memory handling and documented limitations |
+| W17 | Secrets in Python memory | Partial | Reviewed native core, memory handling and documented limitations |
 | W18 | Rollback protection | Open | External monotonic witness and replay/restore tests |
 | W19 | Device posture gaps | Open | Read-only OS observations and known-configuration validation |
 | W20 | Irrelevant CPU research | Open | Archive research without breaking users; remove from consumer UX |
@@ -68,7 +68,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F08 Call coach | Partial: five user-selected signals; no call screening |
 | F09 APK inspection | Open |
 | F10 Signed offline threat packs | Open |
-| F11 Unified vault | Open; separate durability PR #20 |
+| F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
 | F12 Autofill | Open |
 | F13 Passkeys/TOTP/import | Open |
 | F14 Password health | Open |
@@ -92,3 +92,12 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F32 Accessible multilingual interface | Open |
 
 Manual desktop controls in message review are prototypes. They never launch a payment URI, listen to calls, monitor payment apps, collect account credentials or transmit data. The graph currently accepts aliases in JSON; a guided visual editor remains necessary. The prediction harness accepts pseudonymous IDs and scores only; it does not prove campaign independence or calibrate a model. All new changes require CI and review.
+
+## Third implementation slice — Keystone native core
+
+- New Rust workspace and separate Windows/Linux CI workflow; source and tests are pushed. Cargo lockfile, release signing and independent review are still required.
+- Fixed Argon2id profiles (256 MiB desktop / 64 MiB mobile), random vault key, context-bound key wrapping, per-collection HKDF, XChaCha20-Poly1305 authenticated records, bounded inputs and zeroizing buffers.
+- Experimental SQLite record store with compare-and-swap revisions and authentication of the previous record before replacement. Ciphertext only is passed to SQLite; metadata is not confidential. Not yet an end-user vault or migration path.
+- Native tests cover tampering, wrong keys, context substitutions, KDF separation, stale revisions and wrong-key overwrite rejection. These are tests written, not claims of a passing native CI run until results are observed.
+- Risk-window retention fixed at exactly 24 hours after the previous CI failure.
+- No existing Python vault format, application data or release was changed. External rollback witness, WAL/crash injection, streaming, hardware unlock, legacy import and application integration remain open. See [Keystone draft](KEYSTONE_SPEC.md).
