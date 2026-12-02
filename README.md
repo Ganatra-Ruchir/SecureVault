@@ -225,3 +225,8 @@ copy. Recovery output is plaintext; no original is deleted or overwritten.
 Recovery rehearsal: four tabletop emergency scenarios and six generic
 self-assessment questions. Unknowns are never treated as verified readiness.
 Export a blank practice plan; no personal answers are saved.
+
+Scam review includes an offline message explanation assistant. Fixed English
+warning categories, no message storage or safety verdict. Historical SMS spam
+benchmark reports precision, recall and false-positive rate separately; it is
+not a modern scam detection benchmark.
