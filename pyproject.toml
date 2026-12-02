@@ -15,6 +15,7 @@ securevault = "vault_cli:main"
 securevault-desktop = "desktop:main"
 securevault-forensics = "forensic_desktop:main"
 securevault-integrity = "integrity_cli:main"
+securevault-ready = "readiness_desktop:main"
 
 [tool.setuptools]
-py-modules = ["vault", "vault_cli", "desktop", "password_generator", "forensic_engine", "forensic_desktop", "case_intelligence", "case_archive", "case_ui", "format_analysis", "research_model", "research_view", "casebook", "casebook_view", "integrity", "integrity_view", "integrity_cli"]
+py-modules = ["vault", "vault_cli", "desktop", "password_generator", "forensic_engine", "forensic_desktop", "case_intelligence", "case_archive", "case_ui", "format_analysis", "research_model", "research_view", "casebook", "casebook_view", "integrity", "integrity_view", "integrity_cli", "readiness", "readiness_desktop"]
