@@ -10,6 +10,8 @@ from pathlib import Path
 from tkinter import ttk, messagebox, filedialog
 from nexus_checks import link_review,scam_review,device_review,PRIVACY_STEPS,FLAGS,FTC,PRIVACY,FIREWALL,next_actions,export_session
 
+from nexus_history_view import ReviewCycle
+
 BG="#F5F6F1"
 INK="#172F29"
 ACCENT="#246655"
@@ -55,21 +57,22 @@ class Nexus:
         style.configure("Card.TFrame",background="#FFFFFF",relief="solid",borderwidth=1)
         style.configure("Card.TLabel",background="#FFFFFF",foreground=INK)
         style.configure("TButton",padding=(10,7))
+        style.configure("Home.TButton",padding=(8,3))
         style.configure("TCheckbutton",background=BG,foreground=INK,padding=4)
         style.configure("TNotebook",background=BG)
-        style.configure("TNotebook.Tab",padding=(15,7))
+        style.configure("TNotebook.Tab",padding=(10,5))
         style.map("TNotebook.Tab",background=[("selected",ACCENT)],foreground=[("selected","white")])
-        shell=ttk.Frame(root,padding=18)
+        shell=ttk.Frame(root,padding=12)
         shell.pack(fill="both",expand=True)
         ttk.Label(shell,text="SECUREVAULT  /  NEXUS",style="Muted.TLabel").pack(anchor="w")
-        ttk.Label(shell,text="Your digital safety, in one place",style="Title.TLabel").pack(anchor="w",pady=(2,5))
-        ttk.Label(shell,text="Local tools • no account • no background monitoring",style="Muted.TLabel").pack(anchor="w",pady=(0,10))
+        ttk.Label(shell,text="Your digital safety, in one place",style="Title.TLabel").pack(anchor="w",pady=(0,2))
+        ttk.Label(shell,text="Local tools • no account • no background monitoring",style="Muted.TLabel").pack(anchor="w",pady=(0,5))
         self.status=tk.StringVar(value="No security score is calculated. Checks have limited scope.")
         ttk.Label(shell,textvariable=self.status,wraplength=710,style="Muted.TLabel").pack(side="bottom",fill="x",pady=(6,0))
         self.tabs=ttk.Notebook(shell)
         self.tabs.pack(fill="both",expand=True)
         self.pages={}
-        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family"),("review","Action plan")):
+        for key,title in (("home","Overview"),("device","Device"),("scam","Scam review"),("privacy","Privacy & family"),("review","Action plan"),("history","History")):
             page=ttk.Frame(self.tabs,padding=10)
             self.pages[key]=page
             self.tabs.add(page,text=title)
@@ -79,6 +82,7 @@ class Nexus:
         self.scam()
         self.privacy()
         self.review_page()
+        self.cycle=ReviewCycle(self,self.pages['history'])
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def home(self):
@@ -94,14 +98,21 @@ class Nexus:
             ("06  Verify your documents","Integrity baselines and investigation casebooks.",lambda:self.open_workspace("investigation")),
         ]
         self.home_buttons=[]
+        self.home_status=[]
+        self.home_status_values=("Not checked","Not checked","0/6 reviewed","Separate vault","Separate recovery","Separate integrity")
         for i,(title,desc,fn) in enumerate(entries):
-            cell=ttk.Frame(page,style="Card.TFrame",padding=10)
-            cell.grid(row=i//2,column=i%2,sticky="nsew",padx=4,pady=4)
+            cell=ttk.Frame(page,style="Card.TFrame",padding=6)
+            cell.grid(row=i//2,column=i%2,sticky="nsew",padx=3,pady=3)
             page.rowconfigure(i//2,weight=1)
-            ttk.Label(cell,text=title,style="Card.TLabel",font=("TkDefaultFont",12,"bold")).pack(anchor="w")
-            ttk.Label(cell,text=desc,style="Card.TLabel",wraplength=275).pack(anchor="w",pady=4)
-            button=ttk.Button(cell,text="Open workspace",command=fn)
-            button.pack(side="bottom",anchor="w")
+            ttk.Label(cell,text=title,style="Card.TLabel",font=("TkDefaultFont",11,"bold")).pack(anchor="w")
+            ttk.Label(cell,text=desc,style="Card.TLabel",wraplength=290).pack(anchor="w",pady=(2,3))
+            status=tk.StringVar(value=self.home_status_values[i])
+            self.home_status.append(status)
+            footer=ttk.Frame(cell,style="Card.TFrame",borderwidth=0)
+            footer.pack(side="bottom",fill="x")
+            button=ttk.Button(footer,text="Open",command=fn,style="Home.TButton")
+            button.pack(side="right")
+            ttk.Label(footer,textvariable=status,style="Card.TLabel",font=("TkDefaultFont",9),wraplength=195).pack(side="left",fill="x",expand=True)
             self.home_buttons.append(button)
 
     def open_workspace(self,name):
@@ -160,6 +171,7 @@ class Nexus:
         lines.append("Inactivity-lock policy: "+(f"{lock['seconds']} seconds configured" if lock["status"]=="configured" else lock["status"].replace("_"," ")))
         lines.append("These settings do not prove actual protection or screen-lock behavior.")
         self.device_result.set("\n".join(lines))
+        self.home_status[0].set("Observed; review details" if profiles is not None else "Not verified")
         self.update_review()
 
     def scam(self):
@@ -182,6 +194,7 @@ class Nexus:
     def inspect(self):
         result=link_review(self.url.get())
         self.link_observation=result["status"]
+        self.home_status[1].set("Reviewed; not a safety verdict")
         self.url.set("")
         self.link_result.set("; ".join(result["indicators"])+"\nNot a safety verdict. Verify the sender through an official channel." if result["indicators"] else "No supported structural indicators. This does not mean the link is safe.")
         self.update_review()
@@ -204,6 +217,7 @@ class Nexus:
 
     def update_privacy(self):
         self.privacy_count.set(f"{sum(v.get() for v in self.privacy_done)} of {len(PRIVACY_STEPS)} reviewed — self-reported, session only")
+        self.home_status[2].set(f"{sum(v.get() for v in self.privacy_done)}/6 self-reported")
         self.update_review()
 
     def review_page(self):
@@ -241,6 +255,8 @@ class Nexus:
             self.status.set("Plan not saved. Choose a new filename.")
 
     def close(self):
+        if not self.cycle.allow_replace():
+            return
         if any(p.poll() is None for p in self.children.values()):
             if not messagebox.askyesno("Close dashboard?","Other security workspaces remain open. Close the dashboard only?",parent=self.root):
                 return

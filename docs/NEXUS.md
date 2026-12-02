@@ -32,7 +32,23 @@ are outstanding. Existing ML experiments remain research-only.
 The Action plan tab combines current-session observations into a prioritized
 set of next steps. Export is explicit, new-file-only, and omits URLs and
 individual policy values. The plan may still imply that a review is needed;
-share it only intentionally. There is no security score or stored history.
+share it only intentionally. There is no security score. Review history is separately captured and encrypted only on explicit request.
 Windows policy queries run off the GUI thread and distinguish NotConfigured
 from disabled. The Windows executable path is derived from the system API,
 and frozen child processes use an independent PyInstaller environment.
+
+## Repeatable review cycle
+
+History records UTC capture time, coarse device and link statuses, counts of
+self-reported privacy reviews and warning signs, and the result of an explicit
+pairwise file comparison. No raw URL, policy values, filenames, paths or
+fingerprints are stored. Up to 52 records per encrypted history file; capture,
+save and open are explicit, no automatic collection or overwrite. Old records
+never repopulate live device or scam results. History is authenticated but not
+proof of freshness or externally attested. Compare two selected local files
+up to 64 MiB each, reject same-file aliases and compare SHA-256 plus size.
+A match establishes selected bytes only, not backup provider origin or safety.
+
+Compact home layout uses a shared status/action row per card and shorter
+navigation spacing. Regression tests require full requested button height.
+History shows warning-sign counts as self-reported observations.
