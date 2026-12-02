@@ -1,5 +1,6 @@
 """Local encrypted credential storage using Fernet; no networking."""
 import base64
+from token_format import decrypt_canonical
 import copy
 import errno
 import json
@@ -55,7 +56,7 @@ def _reject_constant(value):
 
 
 def _decode(fernet, token):
-    return _validate(json.loads(fernet.decrypt(token).decode("utf-8"),
+    return _validate(json.loads(decrypt_canonical(fernet,token).decode("utf-8"),
                                 object_pairs_hook=_unique_fields,
                                 parse_constant=_reject_constant))
 

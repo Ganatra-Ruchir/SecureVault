@@ -24,6 +24,14 @@ class ReadyDesktopTests(unittest.TestCase):
             app.switch()
             self.assertTrue(app.vars["backup"].get())
             self.assertEqual(len(app.tasks.winfo_children()),6)
+            for i in range(4):
+                app.picker.current(i)
+                app.switch()
+                root.update()
+                self.assertGreaterEqual(app.detail.winfo_width(),200)
+                self.assertTrue(all(line.winfo_ismapped() and line.winfo_height()>15 for line in app.tasks.winfo_children()))
+            app.picker.current(0)
+            app.switch()
             root.update()
             self.assertTrue(all(line.winfo_ismapped() and line.winfo_height()>15 for line in app.tasks.winfo_children()))
             with tempfile.TemporaryDirectory() as tmp:

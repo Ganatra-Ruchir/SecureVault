@@ -1,5 +1,6 @@
 """Standalone authenticated, encrypted case snapshots. No credential vault access."""
 import base64
+from token_format import decrypt_canonical
 import json
 import os
 
@@ -37,7 +38,7 @@ def open_case(path,password):
         raise ValueError("Unsupported case archive")
     start=len(MAGIC)
     try:
-        payload=_key(password,blob[start:start+16]).decrypt(blob[start+16:])
+        payload=decrypt_canonical(_key(password,blob[start:start+16]),blob[start+16:])
         return normalize_case(json.loads(payload.decode("ascii"),object_pairs_hook=_unique_object))
     except (InvalidToken,UnicodeError,RecursionError,OverflowError) as exc:
         raise ValueError("Archive authentication or validation failed") from exc

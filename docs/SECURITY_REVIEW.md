@@ -52,3 +52,11 @@ rejects missing/extra files, duplicates and invalid relative paths, and hashes
 all bundle files. This is a build-integrity check, not an independent party's
 verification or a trusted signature. A malicious party replacing both files
 and their manifest remains outside this guarantee.
+
+A full regression run during Ready development exposed acceptance of some
+noncanonical truncated Base64 padding in older archive formats. Fernet
+authentication itself was not bypassed; byte framing was ambiguous. All
+vault and archive readers now require exact canonical URL-safe Base64 before
+normal library authentication. Files emitted by this project remain canonical;
+externally reformatted tokens may be rejected. Regression tests cover
+truncation, excess padding and whitespace. No cryptographic primitive changed.

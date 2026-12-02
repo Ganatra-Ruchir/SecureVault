@@ -51,6 +51,8 @@ class Ready:
         main.columnconfigure(0,weight=3)
         main.columnconfigure(1,weight=2)
         main.rowconfigure(0,weight=1)
+        main.columnconfigure(0,minsize=330)
+        main.columnconfigure(1,minsize=240)
         self.tasks=ttk.Frame(main,padding=(0,4,8,4))
         self.tasks.grid(row=0,column=0,sticky="nsew")
         detail=ttk.Frame(main,padding=8)
@@ -93,7 +95,8 @@ class Ready:
             self.vars[row["id"]]=var
             ttk.Checkbutton(line,variable=var,command=lambda key=row["id"],v=var:self.toggle(key,v.get())).pack(side="left")
             # Buttons also make every instruction inspectable without marking it done.
-            ttk.Button(line,text=f"{i}. {row['title']}",command=lambda r=row:self.show_step(r)).pack(side="left",fill="x",expand=True)
+            short=row["title"] if len(row["title"])<=42 else row["title"][:39]+"…"
+            ttk.Button(line,text=f"{i}. {short}",command=lambda r=row:self.show_step(r)).pack(side="left",fill="x",expand=True)
         self.refresh()
 
     def toggle(self,key,value):
