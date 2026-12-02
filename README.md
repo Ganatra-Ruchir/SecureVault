@@ -207,3 +207,7 @@ claim of complete recovery.
 Nexus is a unified entry point, not a background security agent or audited
 antivirus. Privacy and household reviews are manual; scam indicators are
 not a safety verdict. No account access or monitoring.
+
+Nexus History supports explicit encrypted review snapshots and a two-file
+byte comparison, with current-session observations kept separate from old
+records. No passwords, raw URLs or document fingerprints are stored in history.

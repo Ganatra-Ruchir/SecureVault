@@ -61,3 +61,39 @@ class NexusDesktopTests(unittest.TestCase):
             ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height())).save(out/"nexus-action-plan.png")
         finally:
             root.destroy()
+
+    def test_review_history_and_copy_workflow(self):
+        import tkinter as tk
+        from nexus_desktop import Nexus
+        root=tk.Tk()
+        try:
+            app=Nexus(root)
+            root.geometry("780x620")
+            app.tabs.select(app.pages["history"])
+            root.update()
+            cycle=app.cycle
+            with tempfile.TemporaryDirectory() as tmp:
+                a,b=Path(tmp)/"one.txt",Path(tmp)/"two.txt"
+                a.write_text("synthetic document")
+                b.write_text("synthetic document")
+                with patch("nexus_history_view.filedialog.askopenfilename",side_effect=[str(a),str(b)]):
+                    cycle.compare()
+                self.assertEqual(cycle.comparison,"match")
+                cycle.capture()
+                self.assertTrue(cycle.dirty)
+                self.assertEqual(cycle.rows[0]["comparison"],"match")
+                self.assertTrue(cycle.tree.bbox(cycle.tree.get_children()[0]))
+                path=Path(tmp)/"history.svxn"
+                password="synthetic review passphrase"
+                with patch("nexus_history_view.filedialog.asksaveasfilename",return_value=str(path)),patch("nexus_history_view.simpledialog.askstring",side_effect=[password,password]):
+                    cycle.save()
+                self.assertFalse(cycle.dirty)
+                cycle.clear()
+                self.assertEqual(cycle.rows,[])
+                with patch("nexus_history_view.filedialog.askopenfilename",return_value=str(path)),patch("nexus_history_view.simpledialog.askstring",return_value=password):
+                    cycle.open()
+                self.assertEqual(len(cycle.rows),1)
+                self.assertIsNone(app.device_observation)
+                self.assertIsNone(app.link_observation)
+        finally:
+            root.destroy()
