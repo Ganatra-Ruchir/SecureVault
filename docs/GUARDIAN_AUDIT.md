@@ -19,7 +19,7 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W06 | Fernet and misleading claims | Partial | Context-bound audited record AEAD, correct claims on all surfaces |
 | W07 | PBKDF2 default | Partial | Argon2id default with explicit migration, calibrated floors and compatibility |
 | W08 | Ten formats, eight secrets | Partial | Reviewed key hierarchy and all legacy import fixtures |
-| W09 | Emergency access | Open | Reviewed threshold recovery, stock-age interop and trustee drills |
+| W09 | Emergency access | Partial | Reviewed threshold recovery, stock-age interop and trustee drills |
 | W10 | Hard-link publication on USB | Separate | PR #20 is open; real FAT32/exFAT/SMB failure and crash tests required |
 | W11 | Whole-file memory limits | Partial | Streaming authenticated blobs, bounded memory and interrupted writes |
 | W12 | One entry per service | Partial | UUID item schema, migrations, multi-account preservation |
@@ -28,7 +28,7 @@ Baseline: independent SecureVault Nexus audit dated 2026-12-02, reviewed commit 
 | W15 | Passphrase list unavailable | Open | Licensed bundled verified list and entropy tests |
 | W16 | Implicit vault creation | Partial | Explicit creation across CLI/UI/API, tests and migration notes |
 | W17 | Secrets in Python memory | Partial | Reviewed native core, memory handling and documented limitations |
-| W18 | Rollback protection | Open | External monotonic witness and replay/restore tests |
+| W18 | Rollback protection | Partial | External monotonic witness and replay/restore tests |
 | W19 | Device posture gaps | Partial | Read-only OS observations and known-configuration validation |
 | W20 | Irrelevant CPU research | Open | Archive research without breaking users; remove from consumer UX |
 | W21 | Analyst-only forensics | Partial | Consent-based incident playbooks, redacted evidence exports |
@@ -66,7 +66,7 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F06 Lookalike links | Partial: limited static brand and bare-link checks; PSL/UTS39 missing |
 | F07 Payment shield | Partial: manual session risk window; no Android integration |
 | F08 Call coach | Partial: five user-selected signals; no call screening |
-| F09 APK inspection | Open |
+| F09 APK inspection | Partial: bounded ZIP/static manifest inspection; real APK binary manifest/signature verification pending |
 | F10 Signed offline threat packs | Partial: detached Ed25519 verification, expiry and trusted version floor; no distribution or persistent witness |
 | F11 Unified vault | Partial: Rust KDF, wrapped random vault key, HKDF collection keys, record AEAD and SQLite prototype. Legacy migration, hardware unlock and application integration pending; separate durability PR #20 |
 | F12 Autofill | Partial: native exact origin matching and manual MV3 origin comparison; no autofill or native messaging |
@@ -75,8 +75,8 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F15 Account blast radius | Partial: user-supplied AND/OR graph with closure; no inference, cut sets or saved vault integration |
 | F16 Secure clipboard | Open |
 | F17 Streaming documents | Partial: external stock age streaming wrapper and no-clobber readback; integration, crash testing and throughput pending |
-| F18 Purpose-bound ID copies | Open |
-| F19 Lifeline | Open |
+| F18 Purpose-bound ID copies | Partial: permanent user-selected raster masks and purpose footer; no PDF/OCR |
+| F19 Lifeline | Partial: 2-of-3 SLIP-39 backup prototype; no master-key integration, trustee verification or interoperability audit |
 | F20 Measured drills | Partial: stock age restore and trusted SHA-256 comparison |
 | F21 Golden-hour response | Partial: user-selected offline response steps; no automatic calls or reporting |
 | F22 Evidence bundle | Partial: selected-file hash manifest; timeline, encryption and export workflow pending |
@@ -85,11 +85,11 @@ This table distinguishes working bounded prototypes from full acceptance of the 
 | F25 Hardening recipes | Open |
 | F26 Next-best-action engine | Partial: top-three Windows remediation suggestions; transparent graph/posture/breach prioritization and measured risk reduction required |
 | F27 Family guardian | Open |
-| F28 Encrypted sync | Open |
+| F28 Encrypted sync | Partial: signed snapshot checkpoint and conflict decision functions; no pairing, transport, or CRDT |
 | F29 Verifiable releases | Open |
 | F30 Public evaluation | Partial: hashed prediction harness, fixed threshold, per-type/language aggregate metrics, average precision and ECE. No modern dataset, trained model or independent validation |
 | F31 DPDP assistant | Open |
-| F32 Accessible multilingual interface | Partial: local Tauri desktop and Android preview with labels/focus styling; translations, TTS and accessibility audit pending |
+| F32 Accessible multilingual interface | Partial: Android UI strings for ten languages, local Tauri preview; native language review, TTS and accessibility audit pending |
 
 Manual desktop controls in message review are prototypes. They never launch a payment URI, listen to calls, monitor payment apps, collect account credentials or transmit data. The graph currently accepts aliases in JSON; a guided visual editor remains necessary. The prediction harness accepts pseudonymous IDs and scores only; it does not prove campaign independence or calibrate a model. All new changes require CI and review.
 
@@ -120,3 +120,7 @@ Native typed login records now preserve multiple accounts for one service via UU
 Separate Tauri 2 desktop preview with local-only bundled UI, explicit create/unlock, credential listing, save/reveal/remove, offline health counts, lock on focus loss and idle checks. It uses the Rust core, not the legacy vault. The preview has not yet been compiled or independently reviewed. Remaining: accessible multilingual UI, onboarding, OS-session lock, device unlock, TOTP provisioning, import UI, browser/Android vault integration, and release signing.
 
 Platform build checks have been added for Tauri, Android, browser syntax and stock-age interoperability. See [preview build instructions](GUARDIAN_BUILD.md) and [model card](../ml/model_card.md). Results must be checked for the exact revision; none constitutes product certification.
+
+## Latest remaining-capability batch
+
+Static APK inspector, image redaction and watermark, signed external checkpoint comparisons, conflict-preserving snapshot decisions, separate 2-of-3 encrypted backup recovery, offline transformer training entry point, Android localized UI and explicit payment warning. None is a substitute for the complete release gates. Training requires a licensed authorized dataset and local model checkpoint; no training or independent evaluation claimed. Android uses manual user-initiated review, not payment interception. No hardware-backed unlock, passkey provider, automated vault autofill, production signing, complete legacy migration or external audit is claimed. UI translations are unreviewed drafts. The optional recovery/masking test job requires the documented dependencies. Tauri icon added; Android SDK lookup fixed after observed CI failures.

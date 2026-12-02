@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — செய்தியைச் சரிபார்</string>
+  <string name="help">சந்தேகமான செய்தியை ஒட்டவும் அல்லது பகிரவும். உள்ளூர் விதிகள் மட்டும். அனுப்புநர் அடையாளம் சரிபார்க்கப்படவில்லை.</string>
+  <string name="input">சரிபார்க்க வேண்டிய செய்தி</string>
+  <string name="review">செய்தியைச் சரிபார்</string>
+  <string name="clear">அழி</string>
+  <string name="invalid">4096 எழுத்துகளுக்குள் செய்தியை உள்ளிடவும்.</string>
+  <string name="warning">எச்சரிக்கை அறிகுறிகள் உள்ளன. நிறுத்தி தனியாகச் சரிபார்க்கவும். பணம் பெற மட்டும் UPI PIN உள்ளிட வேண்டாம்.</string>
+  <string name="inconclusive">ஆதரிக்கப்படும் எச்சரிக்கை அறிகுறிகள் இல்லை. இது பாதுகாப்பை நிரூபிக்காது. தனியாகச் சரிபார்க்கவும்.</string>
+  <string name="shared_invalid">பகிர்ந்த செய்தி இல்லை அல்லது வரம்பை மீறுகிறது.</string>
+  <string name="payment_check">பணம் செலுத்தும் முன் சரிபார்</string>
+  <string name="payment_warning">பணம் செலுத்தும் எச்சரிக்கை: நிறுத்தி பெறுநரைச் சரிபார்க்கவும். பணம் பெற மட்டும் UPI PIN தேவையில்லை.</string>
+</resources>
