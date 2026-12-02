@@ -84,3 +84,13 @@ streaming storage or independent cryptographic audit is claimed.
 Reference: https://www.rfc-editor.org/rfc/rfc9106.html
 The existing-vault locked screen offers the same explicit copy migration.
 Unsupported Argon2id or insufficient KDF memory produces a controlled error.
+
+### Durable publication
+A shared storage primitive flushes the temporary file before publication,
+uses no-clobber linking for new outputs, and flushes the parent directory on
+POSIX. Active vault writes verify readback. Post-publication errors are
+explicitly uncertain and lock the active session; users must reauthenticate
+rather than retry blindly. Windows lacks portable directory flushing in this
+implementation. This is not a guarantee against hardware power loss,
+untrusted local filesystem races, rollback, or malicious same-user processes.
+Fault-injection tests simulate flush errors before and after publication.

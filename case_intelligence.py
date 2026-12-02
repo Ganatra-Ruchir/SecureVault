@@ -187,20 +187,9 @@ def report(case):
 
 
 def write_new(path, data):
-    """Private temporary file + atomic no-clobber publish, never overwrite."""
-    dest=Path(path)
-    fd,name=tempfile.mkstemp(prefix=".svx-",dir=dest.parent)
-    try:
-        with os.fdopen(fd,"wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.link(name,dest)
-    finally:
-        try:
-            os.unlink(name)
-        except FileNotFoundError:
-            pass
+    """Flush private temporary output and publish without replacing a file."""
+    from durable_storage import publish
+    publish(path,data,create=True)
 
 
 def export_report(path,case):

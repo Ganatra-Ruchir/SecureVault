@@ -7,6 +7,7 @@ from pathlib import Path
 
 from password_generator import PasswordGenerator
 from vault import SecureVault
+from durable_storage import PublicationUncertain
 from cryptography.exceptions import UnsupportedAlgorithm
 
 
@@ -84,6 +85,9 @@ def run(vault, read=input, hidden=secret, write=print, *, create_mode=None):
                     del passwords
                 else:
                     write("Commands: list, add, view, generate, health, rekey, lock")
+            except PublicationUncertain:
+                write("Write outcome uncertain. Reopen and authenticate the file before retrying.")
+                return 1
             except (ValueError, OSError, PermissionError, RuntimeError, UnsupportedAlgorithm, MemoryError):
                 write("Operation failed. Vault data was not intentionally discarded.")
                 if not vault.is_unlocked:

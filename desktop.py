@@ -9,6 +9,7 @@ from tkinter import font as tkfont
 
 from password_generator import PasswordGenerator
 from vault import SecureVault
+from durable_storage import PublicationUncertain
 
 BG = "#F2F1ED"
 PAPER = "#FFFFFF"
@@ -429,6 +430,11 @@ class Desktop:
                 return
         try:
             self.vault.add_password(service,self.username.get(),self.password.get(),category=self.category.get())
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
@@ -459,6 +465,11 @@ class Desktop:
             return
         try:
             self.vault.change_master_password(current,new)
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError,TypeError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
@@ -528,6 +539,11 @@ class Desktop:
             return
         try:
             self.vault.backup(target)
+        except PublicationUncertain:
+            if not self.vault.is_unlocked:
+                self.lock_screen()
+            self.status.set("Write outcome uncertain. Reopen and authenticate before retrying.")
+            return
         except (OSError,ValueError,RuntimeError,PermissionError):
             if not self.vault.is_unlocked:
                 self.lock_screen()
