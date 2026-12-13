@@ -1,8 +1,6 @@
 # SecureVault Nexus
 
-Start with `securevault-nexus` or `python nexus_desktop.py`: one local
-home screen for device review, scam awareness, privacy guidance, the encrypted
-vault, recovery drills and document integrity. [Scope](docs/NEXUS.md).
+Run `securevault-nexus` or `python nexus_desktop.py` to open the dashboard. You can review your device, learn about scams, check privacy settings, open your encrypted vault, practise recovery and check whether documents have changed. [Scope](docs/NEXUS.md).
 
 An experimental local Python credential vault. No account, network service,
 browser scraping, or automatic credential collection. This is not an audited
