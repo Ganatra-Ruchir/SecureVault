@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — Check this</string>
+  <string name="help">Paste or share a suspicious message. Local rules only. Sender identity is not verified.</string>
+  <string name="input">Message to check</string>
+  <string name="review">Review message</string>
+  <string name="clear">Clear</string>
+  <string name="invalid">Enter a nonempty message within 4096 characters.</string>
+  <string name="warning">Warning signs found. Stop and verify independently. Never enter a UPI PIN just to receive money.</string>
+  <string name="inconclusive">No supported warning signs found. This does not prove safety. Verify independently.</string>
+  <string name="shared_invalid">Shared text is absent or exceeds the limit.</string>
+  <string name="payment_check">Check before payment</string>
+  <string name="payment_warning">Payment warning: pause and verify the recipient independently. A UPI PIN is not needed just to receive money.</string>
+</resources>

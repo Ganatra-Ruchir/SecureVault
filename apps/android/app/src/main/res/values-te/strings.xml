@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — సందేశాన్ని తనిఖీ చేయండి</string>
+  <string name="help">అనుమానాస్పద సందేశాన్ని పేస్ట్ లేదా షేర్ చేయండి. స్థానిక నియమాలు మాత్రమే. పంపినవారి గుర్తింపు ధృవీకరించలేదు.</string>
+  <string name="input">తనిఖీ చేయాల్సిన సందేశం</string>
+  <string name="review">సందేశాన్ని తనిఖీ చేయండి</string>
+  <string name="clear">తొలగించండి</string>
+  <string name="invalid">4096 అక్షరాలలోపు సందేశాన్ని నమోదు చేయండి.</string>
+  <string name="warning">హెచ్చరిక సంకేతాలు కనిపించాయి. ఆగి స్వతంత్రంగా ధృవీకరించండి. డబ్బు స్వీకరించడానికి మాత్రమే UPI PIN ఇవ్వవద్దు.</string>
+  <string name="inconclusive">మద్దతు ఉన్న హెచ్చరిక సంకేతాలు కనిపించలేదు. ఇది భద్రతకు రుజువు కాదు. స్వతంత్రంగా ధృవీకరించండి.</string>
+  <string name="shared_invalid">షేర్ చేసిన సందేశం లేదు లేదా పరిమితి మించింది.</string>
+  <string name="payment_check">చెల్లింపుకు ముందు తనిఖీ చేయండి</string>
+  <string name="payment_warning">చెల్లింపు హెచ్చరిక: ఆగి గ్రహీతను ధృవీకరించండి. డబ్బు స్వీకరించడానికి మాత్రమే UPI PIN అవసరం లేదు.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — বার্তা পরীক্ষা করুন</string>
+  <string name="help">সন্দেহজনক বার্তা পেস্ট বা শেয়ার করুন। শুধু স্থানীয় নিয়ম। প্রেরকের পরিচয় যাচাই করা হয়নি।</string>
+  <string name="input">পরীক্ষার বার্তা</string>
+  <string name="review">বার্তা পরীক্ষা করুন</string>
+  <string name="clear">মুছুন</string>
+  <string name="invalid">4096 অক্ষরের মধ্যে বার্তা লিখুন।</string>
+  <string name="warning">সতর্কতার লক্ষণ পাওয়া গেছে। থামুন এবং স্বাধীনভাবে যাচাই করুন। শুধু টাকা পেতে UPI PIN দেবেন না।</string>
+  <string name="inconclusive">সমর্থিত সতর্কতার লক্ষণ পাওয়া যায়নি। এটি নিরাপত্তার প্রমাণ নয়। স্বাধীনভাবে যাচাই করুন।</string>
+  <string name="shared_invalid">শেয়ার করা বার্তা নেই বা সীমা ছাড়িয়েছে।</string>
+  <string name="payment_check">পেমেন্টের আগে পরীক্ষা করুন</string>
+  <string name="payment_warning">পেমেন্ট সতর্কতা: থামুন এবং প্রাপককে যাচাই করুন। শুধু টাকা পেতে UPI PIN লাগে না।</string>
+</resources>

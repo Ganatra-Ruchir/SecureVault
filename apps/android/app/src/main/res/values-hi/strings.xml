@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — संदेश जाँचें</string>
+  <string name="help">संदिग्ध संदेश पेस्ट या शेयर करें। केवल स्थानीय नियम। भेजने वाले की पहचान सत्यापित नहीं है।</string>
+  <string name="input">जाँचने के लिए संदेश</string>
+  <string name="review">संदेश जाँचें</string>
+  <string name="clear">साफ़ करें</string>
+  <string name="invalid">4096 अक्षरों के भीतर संदेश लिखें।</string>
+  <string name="warning">चेतावनी के संकेत मिले। रुकें और स्वतंत्र रूप से जाँचें। केवल पैसे प्राप्त करने के लिए UPI PIN न डालें।</string>
+  <string name="inconclusive">समर्थित चेतावनी संकेत नहीं मिले। यह सुरक्षा का प्रमाण नहीं है। स्वतंत्र रूप से जाँचें।</string>
+  <string name="shared_invalid">शेयर किया गया संदेश उपलब्ध नहीं है या सीमा से बड़ा है।</string>
+  <string name="payment_check">भुगतान से पहले जाँचें</string>
+  <string name="payment_warning">भुगतान चेतावनी: रुकें और प्राप्तकर्ता की स्वतंत्र रूप से जाँच करें। केवल पैसे प्राप्त करने के लिए UPI PIN आवश्यक नहीं है।</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ</string>
+  <string name="help">ಅನುಮಾನಾಸ್ಪದ ಸಂದೇಶವನ್ನು ಅಂಟಿಸಿ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಿ. ಸ್ಥಳೀಯ ನಿಯಮಗಳು ಮಾತ್ರ. ಕಳುಹಿಸುವವರ ಗುರುತು ಪರಿಶೀಲಿಸಿಲ್ಲ.</string>
+  <string name="input">ಪರಿಶೀಲಿಸಬೇಕಾದ ಸಂದೇಶ</string>
+  <string name="review">ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ</string>
+  <string name="clear">ಅಳಿಸಿ</string>
+  <string name="invalid">4096 ಅಕ್ಷರಗಳ ಒಳಗೆ ಸಂದೇಶ ನಮೂದಿಸಿ.</string>
+  <string name="warning">ಎಚ್ಚರಿಕೆ ಚಿಹ್ನೆಗಳು ಕಂಡುಬಂದಿವೆ. ನಿಲ್ಲಿಸಿ ಸ್ವತಂತ್ರವಾಗಿ ಪರಿಶೀಲಿಸಿ. ಹಣ ಪಡೆಯಲು ಮಾತ್ರ UPI PIN ನಮೂದಿಸಬೇಡಿ.</string>
+  <string name="inconclusive">ಬೆಂಬಲಿತ ಎಚ್ಚರಿಕೆ ಚಿಹ್ನೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಇದು ಸುರಕ್ಷತೆಯ ಪುರಾವೆಯಲ್ಲ. ಸ್ವತಂತ್ರವಾಗಿ ಪರಿಶೀಲಿಸಿ.</string>
+  <string name="shared_invalid">ಹಂಚಿದ ಸಂದೇಶ ಇಲ್ಲ ಅಥವಾ ಮಿತಿ ಮೀರಿದೆ.</string>
+  <string name="payment_check">ಪಾವತಿಗೆ ಮೊದಲು ಪರಿಶೀಲಿಸಿ</string>
+  <string name="payment_warning">ಪಾವತಿ ಎಚ್ಚರಿಕೆ: ನಿಲ್ಲಿಸಿ ಸ್ವೀಕರಿಸುವವರನ್ನು ಪರಿಶೀಲಿಸಿ. ಹಣ ಪಡೆಯಲು ಮಾತ್ರ UPI PIN ಅಗತ್ಯವಿಲ್ಲ.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title">Guardian — સંદેશ તપાસો</string>
+  <string name="help">શંકાસ્પદ સંદેશ પેસ્ટ અથવા શેર કરો. માત્ર સ્થાનિક નિયમો. મોકલનારની ઓળખ ચકાસેલી નથી.</string>
+  <string name="input">તપાસવાનો સંદેશ</string>
+  <string name="review">સંદેશ તપાસો</string>
+  <string name="clear">સાફ કરો</string>
+  <string name="invalid">4096 અક્ષરની અંદર સંદેશ દાખલ કરો.</string>
+  <string name="warning">ચેતવણીનાં સંકેતો મળ્યા. રોકાઓ અને સ્વતંત્ર રીતે ચકાસો. ફક્ત પૈસા મેળવવા UPI PIN દાખલ ન કરો.</string>
+  <string name="inconclusive">સમર્થિત ચેતવણી સંકેતો મળ્યા નથી. આ સલામતીનો પુરાવો નથી. સ્વતંત્ર રીતે ચકાસો.</string>
+  <string name="shared_invalid">શેર કરેલો સંદેશ નથી અથવા મર્યાદાથી મોટો છે.</string>
+  <string name="payment_check">ચુકવણી પહેલાં તપાસો</string>
+  <string name="payment_warning">ચુકવણી ચેતવણી: રોકાઓ અને પ્રાપ્તકર્તાની સ્વતંત્ર રીતે ચકાસણી કરો. ફક્ત પૈસા મેળવવા UPI PIN જરૂરી નથી.</string>
+</resources>
